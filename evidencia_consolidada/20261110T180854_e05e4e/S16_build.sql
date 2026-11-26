@@ -1,0 +1,1 @@
+COPY (SELECT * FROM fact_telemetria ORDER BY year,month,vessel_sk,event_time,event_id) TO 'C:/Users/Juan David/Documents/Codex/TrackAmazonas_T4_Consolidado_20261110/Proyecto/evidencia_consolidada/20261110T180854_e05e4e/layouts/S16' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 16384, PARTITION_BY(year,month));

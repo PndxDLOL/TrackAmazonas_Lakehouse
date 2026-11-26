@@ -1,0 +1,76 @@
+┌───────────────────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│      v.valid_from ASC     │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          muestras         │
+│    velocidad_media_kmh    │
+│                           │
+│       ~513,935 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│                           │
+│        Aggregates:        │
+│         count(#5)         │
+│          avg(#6)          │
+│                           │
+│       ~513,935 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          event_id         │
+│         speed_kmh         │
+│                           │
+│       ~513,936 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: RIGHT     │
+│                           │
+│        Conditions:        ├──────────────┐
+│   vessel_sk = vessel_sk   │              │
+│                           │              │
+│       ~513,936 rows       │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│        READ_PARQUET       ││        READ_PARQUET       │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          event_id         ││         vessel_sk         │
+│         vessel_sk         ││         vessel_id         │
+│         speed_kmh         ││       operator_name       │
+│                           ││       service_class       │
+│                           ││         valid_from        │
+│                           ││          valid_to         │
+│                           ││                           │
+│                           ││          Filters:         │
+│                           ││     vessel_id='TA-001'    │
+│                           ││                           │
+│       ~513,936 rows       ││         ~176 rows         │
+└───────────────────────────┘└───────────────────────────┘

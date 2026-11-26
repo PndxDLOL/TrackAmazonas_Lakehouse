@@ -1,0 +1,1 @@
+COPY (SELECT * FROM fact_telemetria ORDER BY vessel_sk,event_time,event_id) TO 'C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/evidence_m4/20261027T221222Z_440860/variants/q5_by_vessel' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 65536, PARTITION_BY(year,month));

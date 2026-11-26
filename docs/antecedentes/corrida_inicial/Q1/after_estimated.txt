@@ -1,0 +1,171 @@
+┌───────────────────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│          ~0 rows          │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│         t.anio ASC        │
+│         t.mes ASC         │
+│      r.river_name ASC     │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_compress_integra│
+│    l_utinyint(#1, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#2, 1)     │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│          sum(#3)          │
+│          sum(#4)          │
+│          sum(#5)          │
+│          sum(#6)          │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            anio           │
+│            mes            │
+│             n             │
+│             an            │
+│             ss            │
+│             sc            │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│__internal_compress_integra│
+│    l_utinyint(#4, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#5, 1)     │
+│             #6            │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        ├───────────────────────────────────────────┐
+│    river_sk = river_sk    │                                           │
+│                           │                                           │
+│       ~515,963 rows       │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │        READ_PARQUET       │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│     date_sk = date_sk     ├──────────────┐              │        Projections:       │
+│                           │              │              │          river_sk         │
+│                           │              │              │         river_name        │
+│                           │              │              │                           │
+│       ~515,963 rows       │              │              │          ~3 rows          │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       ││        READ_PARQUET       │
+│    ────────────────────   ││    ────────────────────   │
+│          Groups:          ││         Function:         │
+│             #0            ││        READ_PARQUET       │
+│             #1            ││                           │
+│                           ││        Projections:       │
+│        Aggregates:        ││          date_sk          │
+│        count_star()       ││            anio           │
+│          sum(#2)          ││            mes            │
+│          sum(#3)          ││                           │
+│         count(#4)         ││                           │
+│                           ││                           │
+│       ~515,963 rows       ││          ~90 rows         │
+└─────────────┬─────────────┘└───────────────────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          date_sk          │
+│          river_sk         │
+│       anomaly_sample      │
+│         speed_kmh         │
+│         speed_kmh         │
+│                           │
+│       ~515,964 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│        READ_PARQUET       │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│          date_sk          │
+│          river_sk         │
+│         speed_kmh         │
+│       anomaly_sample      │
+│                           │
+│       ~515,964 rows       │
+└───────────────────────────┘

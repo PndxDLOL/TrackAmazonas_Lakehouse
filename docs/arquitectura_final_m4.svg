@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="670" viewBox="0 0 1200 670" role="img" aria-labelledby="title desc">
+<title id="title">Arquitectura final TrackAmazonas M4</title>
+<desc id="desc">MongoDB V3 sigue como fuente operacional. El importador M3 conserva un snapshot, materializa SQLite y publica Bronze, Silver y Gold. DuckDB ejecuta M4. El fixture académico está separado del cotejo de continuidad real.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#333"/></marker></defs>
+<rect width="1200" height="670" fill="white"/>
+<g font-family="Arial,sans-serif" fill="#182733">
+<text x="50" y="44" font-size="26" font-weight="bold">TrackAmazonas - arquitectura final y laboratorio de optimización</text>
+<text x="50" y="76" font-size="17">Equipo 4 | M2 operacional + M3 analítico + M4 diagnóstico, intervención y medición</text>
+<g fill="#f1f3f5" stroke="#47515a" stroke-width="1.5">
+<rect x="35" y="125" width="170" height="112" rx="5"/><rect x="235" y="125" width="205" height="112" rx="5"/>
+<rect x="470" y="125" width="150" height="112" rx="5"/><rect x="650" y="125" width="150" height="112" rx="5"/>
+<rect x="830" y="125" width="150" height="112" rx="5"/><rect x="1010" y="125" width="155" height="112" rx="5"/>
+</g>
+<g font-size="19" font-weight="bold" text-anchor="middle">
+<text x="120" y="157">MongoDB V3</text><text x="337" y="157">Importador M3</text><text x="545" y="157">Bronze</text>
+<text x="725" y="157">Silver</text><text x="905" y="157">Gold</text><text x="1087" y="157">DuckDB / M4</text>
+</g>
+<g font-size="15" text-anchor="middle">
+<text x="120" y="187">Fuente operacional</text><text x="120" y="211">Corrida cerrada PASS</text>
+<text x="337" y="186">Snapshot BSON/JSONL</text><text x="337" y="209">SQLite intermedio</text>
+<text x="545" y="187">Raw inmutable</text><text x="545" y="211">Documento completo</text>
+<text x="725" y="187">Tipos y calidad</text><text x="725" y="211">IDs / cuarentena</text>
+<text x="905" y="187">Parquet estrella</text><text x="905" y="211">SCD2 por evento</text>
+<text x="1087" y="187">SQL Q1 / Q5 / Q8</text><text x="1087" y="211">Planes y tiempos</text>
+</g>
+<g stroke="#333" stroke-width="2" marker-end="url(#arrow)"><path d="M205 180H231"/><path d="M440 180H466"/><path d="M620 180H646"/><path d="M800 180H826"/><path d="M980 180H1006"/></g>
+<path d="M120 244 V280 H905 V244" fill="none" stroke="#2f6c51" stroke-width="2"/>
+<text x="510" y="310" font-size="17" text-anchor="middle" fill="#2f6c51">Cotejo real: 2.440 documentos Mongo = Bronze = 2.440 hechos Gold</text>
+<rect x="50" y="355" width="500" height="112" rx="5" fill="#fafafa" stroke="#777" stroke-dasharray="6 4"/>
+<text x="70" y="386" font-size="19" font-weight="bold">Fixture académico M3 separado</text>
+<text x="70" y="414" font-size="16">500.000 originales; 496.989 hechos válidos.</text>
+<text x="70" y="442" font-size="16">Volumen y cambios SCD conocidos; no mide Mongo.</text>
+<rect x="610" y="355" width="540" height="147" rx="5" fill="#fafafa" stroke="#47515a"/>
+<text x="630" y="386" font-size="19" font-weight="bold">Experimentos aislados sobre el Gold M3</text>
+<text x="630" y="417" font-size="16">Q1: agregar antes de los JOIN; mismas métricas.</text>
+<text x="630" y="447" font-size="16">Q5: solo otro orden físico; SQL y hechos idénticos.</text>
+<text x="630" y="477" font-size="16">Q8: percentiles exactos antes de los JOIN.</text>
+<path d="M550 410 H604" stroke="#777" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="50" y="553" font-size="17" font-weight="bold">Salida: EXPLAIN / EXPLAIN ANALYZE + resultados iguales + muestras antes/después + reflexión</text>
+<text x="50" y="586" font-size="16">No se cambia el Gold publicado ni se confunde el PASS de corrección con una mejora de rendimiento.</text>
+<text x="50" y="619" font-size="16">La V3 no aporta historia de operador: NO_DOCUMENTADO. El fixture demuestra SCD2, no inventa el catálogo real.</text>
+</g></svg>

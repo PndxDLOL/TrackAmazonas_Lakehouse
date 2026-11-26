@@ -1,0 +1,1456 @@
+{
+  "run_id": "20261027T221222Z_440860",
+  "created_at": "2026-10-27T22:12:22.013558+00:00",
+  "status": "PASS",
+  "m3_batch": "94be1ccb39cef7900103",
+  "profile": {
+    "profile": "academic_sqlite",
+    "rows_requested": 500000,
+    "seed": 42,
+    "synthetic": true,
+    "dataset_version": "2.0.0",
+    "description": "Ráfagas GPS cada 30 s en cinco ventanas de 800 barcos dentro de 90 días; no es captura continua."
+  },
+  "fact_rows": 496989,
+  "snapshot_checked_files": 16,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.14",
+    "duckdb": "1.5.6",
+    "cpu": "AMD64 Family 23 Model 24 Stepping 1, AuthenticAMD",
+    "logical_cpus": 8,
+    "pandas": "3.0.1",
+    "pyarrow": "26.0.0",
+    "threads": 1,
+    "timezone": "UTC"
+  },
+  "method": "3 warmups por variante; 9 repeticiones; orden AB/BA alternado; perf_counter + fetchall; conexiones abiertas; caché caliente; sin perfilado en las muestras; tiempo de preparación separado.",
+  "code_sha256": {
+    "taller4/continuidad.py": "e1790ee3923aafc9a997448781a7c421779698779d622d0abc7fa3e0f46c7c7d",
+    "taller4/lab.py": "e8f24d132f2b2fcb213f264aeb6e167fac28b0e144ce141c48383bfab63ba839",
+    "taller4/reporting.py": "2a5ba68d11ba7b8e9916daafd7b8006aa39b9fb4e983daf7c19435a50b03b59a",
+    "taller4/selftest.py": "2e94d4f1986f110cb82ca7c7a034b2a1dc34e68282f38fe696a61b52c211bfae",
+    "taller4/__init__.py": "525216101227f8a192040e16efc0d23344231057fdc3849f05a7e0d8b75be8ba",
+    "taller4/sql/q1_after.sql": "1a2779dad02ab4df201214406973b3c2a09260c38f608b84328462b519d4457b",
+    "taller4/sql/q8_after.sql": "120fcd45b3557d168dd38002f40ac6745f82049b8e6f98eb58c630db1615b717",
+    "queries/01_muestras_rio_mes.sql": "79bd974a4e271b817c393e3575bf8ebdb787a7efcf2333f311dbfb0759e7b28b",
+    "queries/02_retraso_llegada.sql": "a17f9e29cc71c9c6d08ec1f5b9bbac01b81d326d43f197a46beaa78978e79c11",
+    "queries/03_comparacion_rutas.sql": "9267fd0bc0af1d5cb56adf2407c90415d7d93722c27fc8287698ac5624f5dbb6",
+    "queries/04_embarcaciones_priorizar.sql": "1f8ea857e8ecc31eab4b81e138ff740148e9b533eb230421718ad74c66e86a7e",
+    "queries/05_historia_scd.sql": "b331dc0572be7e8bd3c57f2c55ff779628ecd78cc645fa653ac928b421e13c63",
+    "queries/06_tardios_por_fecha.sql": "f2c07b4918cdc5279a3044a075f398ec6e1c9b2cf8b5a0809ac2576efa5e11ea",
+    "queries/07_resumen_horario.sql": "655fd3ec35b45eb8d38ed6bae20a6bb0a5e8f92491dfab22d528a4d1b0e8439d",
+    "queries/08_retrasos_por_ruta.sql": "771b385734c462812a6970d7d9535d3682a5588e7d862a3de0f8b29e5362df45"
+  },
+  "experiments": {
+    "Q1": {
+      "number": 1,
+      "title": "Muestras, anomalías y velocidad por río/mes",
+      "intervention": "I-5 adaptada: agregación antes de equi-JOIN",
+      "before_ms": [
+        423.2504000028712,
+        410.5180999977165,
+        321.21709999773884,
+        386.24890000210144,
+        407.66810000059195,
+        411.76629999972647,
+        380.74670000059996,
+        290.4063000023598,
+        252.46700000570854
+      ],
+      "after_ms": [
+        225.17160000279546,
+        326.7852000062703,
+        280.20850000029895,
+        239.04880000191042,
+        246.12340000021504,
+        222.2881999987294,
+        233.89899999892805,
+        234.65020000003278,
+        142.3244999969029
+      ],
+      "before_median_ms": 386.24890000210144,
+      "after_median_ms": 234.65020000003278,
+      "factor": 1.6460625220095593,
+      "change_pct": 39.24896614624504,
+      "before_min_ms": 252.46700000570854,
+      "before_max_ms": 423.2504000028712,
+      "after_min_ms": 142.3244999969029,
+      "after_max_ms": 326.7852000062703,
+      "before_mad_ms": 25.517399997625034,
+      "after_mad_ms": 11.47320000018226,
+      "equal_results": true,
+      "result_rows": 9,
+      "result_sha256": "acbb1d6737fffd356a3692267061c062d43b798755eb3a9be1b8306f41100ac2",
+      "repeats": 9,
+      "warmups": 3,
+      "before_profile": {
+        "latency_s": 0.3875099,
+        "cpu_s": 0.30846990000000013,
+        "peak_buffer_memory": 18916084,
+        "operators": [
+          {
+            "operator": "PROJECTION",
+            "depth": 1,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.69e-05,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_decompress_integral_integer(#1, 2026)",
+                "__internal_decompress_integral_integer(#2, 1)",
+                "#3",
+                "#4",
+                "#5",
+                "#6"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "ORDER_BY",
+            "depth": 2,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0003547,
+            "extra": {
+              "Order By": [
+                "t.anio ASC",
+                "t.mes ASC",
+                "r.river_name ASC"
+              ]
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 3,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 7.2e-06,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_compress_integral_utinyint(#1, 2026)",
+                "__internal_compress_integral_utinyint(#2, 1)",
+                "#3",
+                "#4",
+                "#5",
+                "#6"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 4,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 2.81e-05,
+            "extra": {
+              "Projections": [
+                "rio",
+                "anio",
+                "mes",
+                "muestras",
+                "muestras_anomalas",
+                "tasa_anomalia_pct",
+                "velocidad_media_kmh"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 5,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.34e-05,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_decompress_integral_integer(#1, 2026)",
+                "__internal_decompress_integral_integer(#2, 1)",
+                "#3",
+                "#4",
+                "#5"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 6,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.07917999999999999,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1",
+                "#2"
+              ],
+              "Aggregates": [
+                "count_star()",
+                "sum(#3)",
+                "avg(#4)"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 7,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0006303000000000005,
+            "extra": {
+              "Projections": [
+                "river_name",
+                "anio",
+                "mes",
+                "anomaly_sample",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 8,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.004359999999999998,
+            "extra": {
+              "Projections": [
+                "#0",
+                "#1",
+                "__internal_compress_integral_utinyint(#2, 2026)",
+                "__internal_compress_integral_utinyint(#3, 1)",
+                "#4"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 9,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.06219810000000005,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "river_sk = river_sk",
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 10,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.019493300000000012,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "date_sk = date_sk",
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 11,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 515964,
+            "operator_seconds": 0.14010720000000013,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "date_sk",
+                "river_sk",
+                "speed_kmh",
+                "anomaly_sample"
+              ],
+              "Estimated Cardinality": "515964",
+              "Dynamic Filters": [
+                "optional: date_sk>=20260101 AND optional: date_sk<=20260331",
+                "optional: river_sk>=1 AND optional: river_sk<=3"
+              ],
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 11,
+            "produced_rows": 90,
+            "rows_scanned_counter": 90,
+            "operator_seconds": 0.0015253,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "date_sk",
+                "anio",
+                "mes"
+              ],
+              "Estimated Cardinality": "90",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_tiempo.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 10,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.0005028,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "river_name"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet"
+            }
+          }
+        ]
+      },
+      "after_profile": {
+        "latency_s": 0.2842542,
+        "cpu_s": 0.20646530000000013,
+        "peak_buffer_memory": 17994812,
+        "operators": [
+          {
+            "operator": "PROJECTION",
+            "depth": 1,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 8e-06,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_decompress_integral_integer(#1, 2026)",
+                "__internal_decompress_integral_integer(#2, 1)",
+                "#3",
+                "#4",
+                "#5",
+                "#6"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "ORDER_BY",
+            "depth": 2,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0003993,
+            "extra": {
+              "Order By": [
+                "t.anio ASC",
+                "t.mes ASC",
+                "r.river_name ASC"
+              ]
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 3,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 8.1e-06,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_compress_integral_utinyint(#1, 2026)",
+                "__internal_compress_integral_utinyint(#2, 1)",
+                "#3",
+                "#4",
+                "#5",
+                "#6"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 4,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 3.84e-05,
+            "extra": {
+              "Projections": [
+                "rio",
+                "anio",
+                "mes",
+                "muestras",
+                "muestras_anomalas",
+                "tasa_anomalia_pct",
+                "velocidad_media_kmh"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 5,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.27e-05,
+            "extra": {
+              "Projections": [
+                "#0",
+                "__internal_decompress_integral_integer(#1, 2026)",
+                "__internal_decompress_integral_integer(#2, 1)",
+                "#3",
+                "#4",
+                "#5",
+                "#6"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 6,
+            "produced_rows": 9,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0022619,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1",
+                "#2"
+              ],
+              "Aggregates": [
+                "sum(#3)",
+                "sum(#4)",
+                "sum(#5)",
+                "sum(#6)"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 7,
+            "produced_rows": 15,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.7e-06,
+            "extra": {
+              "Projections": [
+                "river_name",
+                "anio",
+                "mes",
+                "n",
+                "an",
+                "ss",
+                "sc"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 8,
+            "produced_rows": 15,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.04e-05,
+            "extra": {
+              "Projections": [
+                "#0",
+                "#1",
+                "#2",
+                "#3",
+                "__internal_compress_integral_utinyint(#4, 2026)",
+                "__internal_compress_integral_utinyint(#5, 1)",
+                "#6"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 9,
+            "produced_rows": 15,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0028472,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "river_sk = river_sk",
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 10,
+            "produced_rows": 15,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0013155,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "date_sk = date_sk",
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 11,
+            "produced_rows": 15,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.06642830000000001,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1"
+              ],
+              "Aggregates": [
+                "count_star()",
+                "sum(#2)",
+                "sum(#3)",
+                "count(#4)"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 12,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0005301999999999991,
+            "extra": {
+              "Projections": [
+                "date_sk",
+                "river_sk",
+                "anomaly_sample",
+                "speed_kmh",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 13,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 515964,
+            "operator_seconds": 0.1308799000000001,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "date_sk",
+                "river_sk",
+                "speed_kmh",
+                "anomaly_sample"
+              ],
+              "Estimated Cardinality": "515964",
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 11,
+            "produced_rows": 90,
+            "rows_scanned_counter": 90,
+            "operator_seconds": 0.001215,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "date_sk",
+                "anio",
+                "mes"
+              ],
+              "Estimated Cardinality": "90",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_tiempo.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 10,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.00047690000000000005,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "river_name"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet"
+            }
+          }
+        ]
+      },
+      "preparation": {},
+      "relational_preconditions": true
+    },
+    "Q5": {
+      "number": 5,
+      "title": "Historia SCD2 de TA-001",
+      "intervention": "I-3: orden por vessel_sk en el mismo Parquet particionado",
+      "before_ms": [
+        155.03690000332426,
+        243.95160000131,
+        332.67289999639615,
+        180.4785999993328,
+        224.56999999849359,
+        205.44040000095265,
+        249.42700000246987,
+        106.53389999788487,
+        90.88609999889741
+      ],
+      "after_ms": [
+        78.61309999861987,
+        111.55169999983627,
+        107.14059999736492,
+        106.18729999987409,
+        110.27219999959925,
+        128.67360000382178,
+        91.73520000331337,
+        100.19399999873713,
+        57.410599998547696
+      ],
+      "before_median_ms": 205.44040000095265,
+      "after_median_ms": 106.18729999987409,
+      "factor": 1.934698405564472,
+      "change_pct": 48.312357258172355,
+      "before_min_ms": 90.88609999889741,
+      "before_max_ms": 332.67289999639615,
+      "after_min_ms": 57.410599998547696,
+      "after_max_ms": 128.67360000382178,
+      "before_mad_ms": 43.98660000151722,
+      "after_mad_ms": 5.993300001136959,
+      "equal_results": true,
+      "result_rows": 2,
+      "result_sha256": "f146d02f372ed673ab02fa0aef556c097547f5750e8618863c3f3b779ad8b041",
+      "repeats": 9,
+      "warmups": 3,
+      "before_profile": {
+        "latency_s": 0.2367701,
+        "cpu_s": 0.1829543,
+        "peak_buffer_memory": 7253764,
+        "operators": [
+          {
+            "operator": "ORDER_BY",
+            "depth": 1,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0002039,
+            "extra": {
+              "Order By": "v.valid_from ASC"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 2,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.3e-05,
+            "extra": {
+              "Projections": [
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to",
+                "muestras",
+                "velocidad_media_kmh"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 3,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0026146999999999998,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ],
+              "Aggregates": [
+                "count(#5)",
+                "avg(#6)"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 4,
+            "produced_rows": 621,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 4.9e-06,
+            "extra": {
+              "Projections": [
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to",
+                "event_id",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 5,
+            "produced_rows": 621,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0065451000000000025,
+            "extra": {
+              "Join Type": "RIGHT",
+              "Conditions": "vessel_sk = vessel_sk",
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 6,
+            "produced_rows": 621,
+            "rows_scanned_counter": 515964,
+            "operator_seconds": 0.17093179999999997,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "event_id",
+                "vessel_sk",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "515964",
+              "Dynamic Filters": "optional: vessel_sk IN (172639912135211149, 1126220987821938738) AND optional: vessel_sk>=172639912135211149 AND optional: vessel_sk<=1126220987821938738 AND optional: vessel_sk IN BF(vessel_sk)",
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 6,
+            "produced_rows": 2,
+            "rows_scanned_counter": 880,
+            "operator_seconds": 0.0026193,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "vessel_sk",
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to"
+              ],
+              "Filters": "vessel_id='TA-001'",
+              "Estimated Cardinality": "176",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_embarcacion.parquet"
+            }
+          }
+        ]
+      },
+      "after_profile": {
+        "latency_s": 0.1636663,
+        "cpu_s": 0.09496889999999995,
+        "peak_buffer_memory": 11927968,
+        "operators": [
+          {
+            "operator": "ORDER_BY",
+            "depth": 1,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0005072,
+            "extra": {
+              "Order By": "v.valid_from ASC"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 2,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.4e-05,
+            "extra": {
+              "Projections": [
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to",
+                "muestras",
+                "velocidad_media_kmh"
+              ],
+              "Estimated Cardinality": "513935"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 3,
+            "produced_rows": 2,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0027539,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1",
+                "#2",
+                "#3",
+                "#4"
+              ],
+              "Aggregates": [
+                "count(#5)",
+                "avg(#6)"
+              ],
+              "Estimated Cardinality": "513935"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 4,
+            "produced_rows": 621,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 1.01e-05,
+            "extra": {
+              "Projections": [
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to",
+                "event_id",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "513936"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 5,
+            "produced_rows": 621,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0005357,
+            "extra": {
+              "Join Type": "RIGHT",
+              "Conditions": "vessel_sk = vessel_sk",
+              "Estimated Cardinality": "513936"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 6,
+            "produced_rows": 621,
+            "rows_scanned_counter": 513936,
+            "operator_seconds": 0.08877129999999996,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "event_id",
+                "vessel_sk",
+                "speed_kmh"
+              ],
+              "Estimated Cardinality": "513936",
+              "Dynamic Filters": "optional: vessel_sk IN (172639912135211149, 1126220987821938738) AND optional: vessel_sk>=172639912135211149 AND optional: vessel_sk<=1126220987821938738 AND optional: vessel_sk IN BF(vessel_sk)",
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/evidence_m4/20261027T221222Z_440860/variants/q5_by_vessel/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 6,
+            "produced_rows": 2,
+            "rows_scanned_counter": 880,
+            "operator_seconds": 0.0023453,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "vessel_sk",
+                "vessel_id",
+                "operator_name",
+                "service_class",
+                "valid_from",
+                "valid_to"
+              ],
+              "Filters": "vessel_id='TA-001'",
+              "Estimated Cardinality": "176",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_embarcacion.parquet"
+            }
+          }
+        ]
+      },
+      "preparation": {
+        "milliseconds": 8534.80529999797,
+        "bytes": 14904223,
+        "multiset_equal": true,
+        "sql_unchanged": true,
+        "metadata_before": {
+          "total_groups": 10,
+          "candidate_groups": 10,
+          "candidate_rows": 496989,
+          "groups": [
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 1,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 2,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 3,
+              "rows": 2187,
+              "min": "6061209990000284",
+              "max": "1151202031142852113",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=2",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=2",
+              "row_group": 1,
+              "rows": 33862,
+              "min": "1316721700854587",
+              "max": "1152296487167082497",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 1,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 2,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 3,
+              "rows": 2188,
+              "min": "6061209990000284",
+              "max": "1151202031142852113",
+              "candidate_by_minmax": true
+            }
+          ],
+          "note": "Candidatos por metadatos, NO medición directa de grupos físicamente leídos ni de bytes de disco."
+        },
+        "metadata_after": {
+          "total_groups": 10,
+          "candidate_groups": 6,
+          "candidate_rows": 361542,
+          "groups": [
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "385719953503314197",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 1,
+              "rows": 65536,
+              "min": "385719953503314197",
+              "max": "788380300933318238",
+              "candidate_by_minmax": false
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 2,
+              "rows": 65536,
+              "min": "788380300933318238",
+              "max": "1149916947420794371",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=1",
+              "row_group": 3,
+              "rows": 2187,
+              "min": "1149916947420794371",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": false
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=2",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "788380300933318238",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=2",
+              "row_group": 1,
+              "rows": 33862,
+              "min": "788380300933318238",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 0,
+              "rows": 65536,
+              "min": "1316721700854587",
+              "max": "400966342294366116",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 1,
+              "rows": 65536,
+              "min": "400966342294366116",
+              "max": "782567552539502232",
+              "candidate_by_minmax": false
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 2,
+              "rows": 65536,
+              "min": "782567552539502232",
+              "max": "1148006082201367037",
+              "candidate_by_minmax": true
+            },
+            {
+              "file": "data_0.parquet",
+              "partition": "2026/month=3",
+              "row_group": 3,
+              "rows": 2188,
+              "min": "1148006082201367037",
+              "max": "1152626425294384904",
+              "candidate_by_minmax": false
+            }
+          ],
+          "note": "Candidatos por metadatos, NO medición directa de grupos físicamente leídos ni de bytes de disco."
+        }
+      },
+      "relational_preconditions": true
+    },
+    "Q8": {
+      "number": 8,
+      "title": "Retrasos exactos por ruta",
+      "intervention": "I-5 adaptada: agregación antes de equi-JOIN",
+      "before_ms": [
+        994.6479999998701,
+        1010.7066000055056,
+        727.7967999980319,
+        394.7053000010783,
+        233.95069999969564,
+        232.1592999942368,
+        285.1483999984339,
+        207.92620000429451,
+        286.2385999978869
+      ],
+      "after_ms": [
+        1386.2420999939786,
+        641.673099999025,
+        408.9016000070842,
+        486.8272000021534,
+        167.1411999996053,
+        173.4171999996761,
+        251.55380000069272,
+        175.74400000012247,
+        290.1729999939562
+      ],
+      "before_median_ms": 286.2385999978869,
+      "after_median_ms": 290.1729999939562,
+      "factor": 0.9864411919918421,
+      "change_pct": -1.374517621347472,
+      "before_min_ms": 207.92620000429451,
+      "before_max_ms": 1010.7066000055056,
+      "after_min_ms": 167.1411999996053,
+      "after_max_ms": 1386.2420999939786,
+      "before_mad_ms": 78.31239999359241,
+      "after_mad_ms": 118.72860001312802,
+      "equal_results": true,
+      "result_rows": 3,
+      "result_sha256": "05300b4d558ab01803489d984ba20f512604f619e9b8f97955b0c313c8b670e6",
+      "repeats": 9,
+      "warmups": 3,
+      "before_profile": {
+        "latency_s": 0.5705691,
+        "cpu_s": 0.49804710000000013,
+        "peak_buffer_memory": 14398664,
+        "operators": [
+          {
+            "operator": "ORDER_BY",
+            "depth": 1,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0002498,
+            "extra": {
+              "Order By": [
+                "round(((100.0 * sum(f.late_sample)) / count_star()), 3) DESC",
+                "rt.route_id ASC"
+              ]
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 2,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 4.38e-05,
+            "extra": {
+              "Projections": [
+                "route_id",
+                "rio",
+                "muestras",
+                "tardias_pct",
+                "retraso_mediana_s",
+                "retraso_p95_s",
+                "retraso_p99_s"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 3,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.25497340000000007,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1"
+              ],
+              "Aggregates": [
+                "count_star()",
+                "sum(#2)",
+                "quantile_cont(#3)",
+                "quantile_cont(#4)",
+                "quantile_cont(#5)"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 4,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0011702000000000006,
+            "extra": {
+              "Projections": [
+                "route_id",
+                "river_name",
+                "late_sample",
+                "ingestion_delay_s",
+                "ingestion_delay_s",
+                "ingestion_delay_s"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 5,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.056275600000000016,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "river_sk = river_sk",
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 6,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.057428300000000015,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "route_sk = route_sk",
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 7,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 515964,
+            "operator_seconds": 0.12632010000000005,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "route_sk",
+                "ingestion_delay_s",
+                "late_sample"
+              ],
+              "Estimated Cardinality": "515964",
+              "Dynamic Filters": [
+                "optional: river_sk>=1 AND optional: river_sk<=3",
+                "optional: route_sk>=1 AND optional: route_sk<=3"
+              ],
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 7,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.000525,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "route_sk",
+                "route_id"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_ruta.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 6,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.001041,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "river_name"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet"
+            }
+          }
+        ]
+      },
+      "after_profile": {
+        "latency_s": 0.2743268,
+        "cpu_s": 0.23306480000000002,
+        "peak_buffer_memory": 12706132,
+        "operators": [
+          {
+            "operator": "ORDER_BY",
+            "depth": 1,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.00028720000000000004,
+            "extra": {
+              "Order By": [
+                "round(((100.0 * a.late) / a.muestras), 3) DESC",
+                "rt.route_id ASC"
+              ]
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 2,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 3.09e-05,
+            "extra": {
+              "Projections": [
+                "route_id",
+                "rio",
+                "muestras",
+                "tardias_pct",
+                "retraso_mediana_s",
+                "retraso_p95_s",
+                "retraso_p99_s"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 3,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0005101,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "river_sk = river_sk",
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_JOIN",
+            "depth": 4,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.000577,
+            "extra": {
+              "Join Type": "INNER",
+              "Conditions": "route_sk = route_sk",
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "HASH_GROUP_BY",
+            "depth": 5,
+            "produced_rows": 3,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.16538930000000002,
+            "extra": {
+              "Groups": [
+                "#0",
+                "#1"
+              ],
+              "Aggregates": [
+                "count_star()",
+                "sum(#2)",
+                "quantile_cont(#3)",
+                "quantile_cont(#4)",
+                "quantile_cont(#5)"
+              ],
+              "Estimated Cardinality": "515963"
+            }
+          },
+          {
+            "operator": "PROJECTION",
+            "depth": 6,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 0,
+            "operator_seconds": 0.0004549999999999993,
+            "extra": {
+              "Projections": [
+                "route_sk",
+                "river_sk",
+                "late_sample",
+                "ingestion_delay_s",
+                "ingestion_delay_s",
+                "ingestion_delay_s"
+              ],
+              "Estimated Cardinality": "515964"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 7,
+            "produced_rows": 496989,
+            "rows_scanned_counter": 515964,
+            "operator_seconds": 0.06493950000000001,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "route_sk",
+                "ingestion_delay_s",
+                "late_sample"
+              ],
+              "Estimated Cardinality": "515964",
+              "Total Files Read": "3",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 5,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.0004418,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "route_sk",
+                "route_id"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_ruta.parquet"
+            }
+          },
+          {
+            "operator": "READ_PARQUET",
+            "depth": 4,
+            "produced_rows": 3,
+            "rows_scanned_counter": 3,
+            "operator_seconds": 0.00041579999999999997,
+            "extra": {
+              "Function": "READ_PARQUET",
+              "Projections": [
+                "river_sk",
+                "river_name"
+              ],
+              "Estimated Cardinality": "3",
+              "Total Files Read": "1",
+              "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet"
+            }
+          }
+        ]
+      },
+      "preparation": {},
+      "relational_preconditions": true
+    }
+  },
+  "original_snapshot_unchanged": true
+}

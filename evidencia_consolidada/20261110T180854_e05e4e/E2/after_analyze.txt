@@ -1,0 +1,130 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Un solo cambio: sustituir la traducción temporal por year/month ya derivados. -- El runner comprueba antes que coinciden con DIM_TIEMPO para cada hecho. SELECT r.river_name AS rio,f.year::INTEGER AS anio,f.month::INTEGER AS mes,  count(*) AS muestras,sum(f.anomaly_sample) AS muestras_anomalas,  round(100.0*sum(f.anomaly_sample)/count(*),3) AS tasa_anomalia_pct,  round(avg(f.speed_kmh),3) AS velocidad_media_kmh FROM fact_telemetria f JOIN dim_rio r USING(river_sk) GROUP BY r.river_name,f.year,f.month ORDER BY anio,mes,rio
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.145s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│ CAST(f."year" AS INTEGER) │
+│             ASC           │
+│ CAST(f."month" AS INTEGER)│
+│             ASC           │
+│      r.river_name ASC     │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│        count_star()       │
+│          sum(#3)          │
+│          avg(#4)          │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.03s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            year           │
+│           month           │
+│       anomaly_sample      │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├──────────────┐
+│                           │              │
+│                           │              │
+│                           │              │
+│        496,989 rows       │              │
+│           0.02s           │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          river_sk         ││          river_sk         │
+│         speed_kmh         ││         river_name        │
+│       anomaly_sample      ││                           │
+│           month           ││    Total Files Read: 1    │
+│            year           ││                           │
+│                           ││        Filename(s):       │
+│      Dynamic Filters:     ││    C:/Users/Juan David    │
+│ optional: river_sk>=1 AND ││      /Documents/Codex     │
+│    optional: river_sk<=3  ││/TrackAmazonas_T4_Consolida│
+│                           ││    do_20261110/Proyecto   │
+│    Total Files Read: 3    ││      /lakehouse/gold      │
+│                           ││/94be1ccb39cef7900103_c2d12│
+│        Filename(s):       ││  2009fa6/dim_rio.parquet  │
+│    C:/Users/Juan David    ││                           │
+│      /Documents/Codex     ││                           │
+│/TrackAmazonas_T4_Consolida││                           │
+│    do_20261110/Proyecto   ││                           │
+│      /lakehouse/gold      ││           0.00s           │
+│/94be1ccb39cef7900103_c2d12││                           │
+│ 2009fa6/fact_telemetria/**││                           │
+│         /*.parquet        ││                           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│        496,989 rows       ││           3 rows          │
+│           0.06s           ││          (0.00s)          │
+└───────────────────────────┘└───────────────────────────┘

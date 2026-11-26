@@ -1,0 +1,2 @@
+case,query,kind,before_ms,after_ms,factor,ci_low,ci_high,verdict,same_results,repeats,warmups
+E5,Q8,aislado,219.01440003421158,189.32080001104623,1.1568427770294274,0.8217455892223262,1.388698387020401,sin diferencia concluyente,True,5,3

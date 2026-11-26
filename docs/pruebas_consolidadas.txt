@@ -1,0 +1,28 @@
+test_bootstrap_detects_clear_paired_gain (test_consolidado.ConsolidadoTests.test_bootstrap_detects_clear_paired_gain) ... ok
+test_bootstrap_retains_identical_pairs (test_consolidado.ConsolidadoTests.test_bootstrap_retains_identical_pairs) ... ok
+test_hive_drift_is_rejected (test_consolidado.ConsolidadoTests.test_hive_drift_is_rejected) ... ok
+test_hive_join_elimination_same_result (test_consolidado.ConsolidadoTests.test_hive_join_elimination_same_result) ... ok
+test_mart_preserves_denominator (test_consolidado.ConsolidadoTests.test_mart_preserves_denominator) ... ok
+test_multiset_check_detects_equal_totals_but_changed_events (test_consolidado.ConsolidadoTests.test_multiset_check_detects_equal_totals_but_changed_events) ... ok
+test_quantile_list_and_combined_exact (test_consolidado.ConsolidadoTests.test_quantile_list_and_combined_exact) ... ok
+test_quantile_list_handles_nulls (test_consolidado.ConsolidadoTests.test_quantile_list_handles_nulls) ... ok
+test_two_versions_and_original_snapshot_unchanged (test_delta_optional.DeltaOptionalTest.test_two_versions_and_original_snapshot_unchanged) ... skipped 'Profundización opcional: instalar Delta y definir RUN_DELTA=1'
+test_weighted_mean_with_null_and_unequal_groups (test_hourly.HourlyTest.test_weighted_mean_with_null_and_unequal_groups) ... ok
+test_bson_utc_not_local_timezone (test_m4.M4.test_bson_utc_not_local_timezone) ... ok
+test_comparison_preserves_bigint_and_null (test_m4.M4.test_comparison_preserves_bigint_and_null) ... ok
+test_q1_weighted_nulls (test_m4.M4.test_q1_weighted_nulls) ... ok
+test_q5_sql_unchanged (test_m4.M4.test_q5_sql_unchanged) ... ok
+test_q8_exact_percentiles (test_m4.M4.test_q8_exact_percentiles) ... ok
+test_reject_merge_of_partial_percentiles (test_m4.M4.test_reject_merge_of_partial_percentiles) ... ok
+test_reject_mutated_snapshot (test_m4.M4.test_reject_mutated_snapshot) ... ok
+test_ambiguous_scd_is_rejected (test_pipeline.PipelineTests.test_ambiguous_scd_is_rejected) ... ok
+test_end_to_end_and_idempotence (test_pipeline.PipelineTests.test_end_to_end_and_idempotence) ... ok
+test_lock_preserves_current (test_pipeline.PipelineTests.test_lock_preserves_current) ... ok
+test_scd_boundary_and_stable_keys (test_pipeline.PipelineTests.test_scd_boundary_and_stable_keys) ... ok
+test_failed_pipeline_preserves_last_publication (test_v3_and_failures.SourceAndPublicationTests.test_failed_pipeline_preserves_last_publication) ... ok
+test_v3_export_preserves_raw_and_does_not_invent_scd (test_v3_and_failures.SourceAndPublicationTests.test_v3_export_preserves_raw_and_does_not_invent_scd) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 7.660s
+
+OK (skipped=1)

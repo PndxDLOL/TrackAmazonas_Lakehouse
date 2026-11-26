@@ -13,3 +13,16 @@ lakehouse/builds/
 lakehouse/current.json
 evidence/
 !evidence_referencia/
+evidence_m4/
+continuidad_v3/
+tmp_m4_tests/
+
+# Snapshot académico de referencia de esta entrega. La captura operacional V3
+# sigue excluida; revisar sus datos antes de decidir su publicación.
+!lakehouse/current.json
+!lakehouse/silver/
+lakehouse/silver/*
+!lakehouse/silver/94be1ccb39cef7900103_c2d122009fa6/
+!lakehouse/gold/
+lakehouse/gold/*
+!lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/

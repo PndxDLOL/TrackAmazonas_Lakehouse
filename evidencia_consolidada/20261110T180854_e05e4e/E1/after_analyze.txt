@@ -1,0 +1,265 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- I-5 adaptada: reducir el lado de hechos antes de los mismos equi-JOIN. -- No se materializa una tabla nueva ni se cambia el algoritmo a la fuerza. WITH a AS (  SELECT date_sk,river_sk,count(*) AS n,sum(anomaly_sample) AS an,         sum(speed_kmh) AS ss,count(speed_kmh) AS sc  FROM fact_telemetria GROUP BY date_sk,river_sk ) SELECT r.river_name AS rio,t.anio,t.mes,  sum(a.n) AS muestras,sum(a.an) AS muestras_anomalas,  round(100.0*sum(a.an)/sum(a.n),3) AS tasa_anomalia_pct,  round(sum(a.ss)/nullif(sum(a.sc),0),3) AS velocidad_media_kmh FROM a JOIN dim_tiempo t USING(date_sk) JOIN dim_rio r USING(river_sk) GROUP BY r.river_name,t.anio,t.mes ORDER BY t.anio,t.mes,r.river_name
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0862s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│         t.anio ASC        │
+│         t.mes ASC         │
+│      r.river_name ASC     │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_compress_integra│
+│    l_utinyint(#1, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#2, 1)     │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│          sum(#3)          │
+│          sum(#4)          │
+│          sum(#5)          │
+│          sum(#6)          │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            anio           │
+│            mes            │
+│             n             │
+│             an            │
+│             ss            │
+│             sc            │
+│                           │
+│                           │
+│                           │
+│          15 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│__internal_compress_integra│
+│    l_utinyint(#4, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#5, 1)     │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│          15 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│          15 rows          │                                           │
+│           0.00s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         TABLE_SCAN        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│     date_sk = date_sk     │                             │        Projections:       │
+│                           │                             │          river_sk         │
+│                           │                             │         river_name        │
+│                           │                             │                           │
+│                           │                             │    Total Files Read: 1    │
+│           0.00s           │                             │                           │
+│                           │                             │        Filename(s):       │
+│                           ├──────────────┐              │    C:/Users/Juan David    │
+│                           │              │              │      /Documents/Codex     │
+│                           │              │              │/TrackAmazonas_T4_Consolida│
+│                           │              │              │    do_20261110/Proyecto   │
+│                           │              │              │      /lakehouse/gold      │
+│                           │              │              │/94be1ccb39cef7900103_c2d12│
+│                           │              │              │  2009fa6/dim_rio.parquet  │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│          15 rows          │              │              │           3 rows          │
+│          (0.00s)          │              │              │           0.00s           │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│          Groups:          ││         Function:         │
+│             #0            ││        READ_PARQUET       │
+│             #1            ││                           │
+│                           ││        Projections:       │
+│        Aggregates:        ││          date_sk          │
+│        count_star()       ││            anio           │
+│          sum(#2)          ││            mes            │
+│          sum(#3)          ││                           │
+│         count(#4)         ││    Total Files Read: 1    │
+│                           ││                           │
+│                           ││        Filename(s):       │
+│                           ││    C:/Users/Juan David    │
+│                           ││      /Documents/Codex     │
+│           0.02s           ││/TrackAmazonas_T4_Consolida│
+│                           ││    do_20261110/Proyecto   │
+│                           ││      /lakehouse/gold      │
+│                           ││/94be1ccb39cef7900103_c2d12│
+│                           ││ 2009fa6/dim_tiempo.parquet│
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│          15 rows          ││          90 rows          │
+│          (0.02s)          ││           0.00s           │
+└─────────────┬─────────────┘└───────────────────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          date_sk          │
+│          river_sk         │
+│       anomaly_sample      │
+│         speed_kmh         │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│          date_sk          │
+│          river_sk         │
+│         speed_kmh         │
+│       anomaly_sample      │
+│                           │
+│    Total Files Read: 3    │
+│                           │
+│        Filename(s):       │
+│    C:/Users/Juan David    │
+│      /Documents/Codex     │
+│/TrackAmazonas_T4_Consolida│
+│    do_20261110/Proyecto   │
+│      /lakehouse/gold      │
+│/94be1ccb39cef7900103_c2d12│
+│ 2009fa6/fact_telemetria/**│
+│         /*.parquet        │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.04s           │
+└───────────────────────────┘

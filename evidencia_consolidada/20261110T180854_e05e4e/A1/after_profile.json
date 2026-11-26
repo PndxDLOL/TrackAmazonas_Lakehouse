@@ -1,0 +1,217 @@
+{
+  "cumulative_cardinality": 1871,
+  "attach_load_storage_latency": 0.0,
+  "attach_replay_wal_latency": 0.0,
+  "blocked_thread_time": 0.0,
+  "checkpoint_latency": 0.0,
+  "cumulative_rows_scanned": 506326,
+  "commit_local_storage_latency": 0.0,
+  "cpu_time": 0.06096359999999999,
+  "extra_info": {},
+  "latency": 0.1672549,
+  "query_name": "EXPLAIN (ANALYZE, FORMAT JSON) -- Q5. Cambio real en el fixture académico, lookup según tiempo del evento.\nSELECT v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to,\n count(f.event_id) AS muestras,\n round(avg(f.speed_kmh),3) AS velocidad_media_kmh\nFROM dim_embarcacion v LEFT JOIN fact_telemetria f ON f.vessel_sk=v.vessel_sk\nWHERE v.vessel_id='TA-001'\nGROUP BY v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to\nORDER BY v.valid_from",
+  "result_set_size": 0,
+  "rows_returned": 0,
+  "system_peak_buffer_memory": 8773488,
+  "system_peak_temp_dir_size": 0,
+  "total_bytes_read": 0,
+  "total_bytes_written": 0,
+  "total_memory_allocated": 1310720,
+  "waiting_to_attach_latency": 0.0,
+  "wal_replay_entry_count": 0,
+  "write_to_wal_latency": 0.0,
+  "children": [
+    {
+      "cumulative_cardinality": 1871,
+      "cumulative_rows_scanned": 506326,
+      "cpu_time": 0.06096359999999999,
+      "extra_info": {},
+      "operator_cardinality": 0,
+      "operator_name": "EXPLAIN_ANALYZE",
+      "operator_rows_scanned": 0,
+      "operator_timing": 3e-07,
+      "operator_type": "EXPLAIN_ANALYZE",
+      "result_set_size": 0,
+      "system_peak_buffer_memory": 0,
+      "system_peak_temp_dir_size": 0,
+      "children": [
+        {
+          "cumulative_cardinality": 1871,
+          "cumulative_rows_scanned": 506326,
+          "cpu_time": 0.06096329999999999,
+          "extra_info": {
+            "Order By": "v.valid_from ASC"
+          },
+          "operator_cardinality": 2,
+          "operator_name": "ORDER_BY",
+          "operator_rows_scanned": 0,
+          "operator_timing": 0.00015700000000000002,
+          "operator_type": "ORDER_BY",
+          "result_set_size": 160,
+          "system_peak_buffer_memory": 0,
+          "system_peak_temp_dir_size": 0,
+          "children": [
+            {
+              "cumulative_cardinality": 1869,
+              "cumulative_rows_scanned": 506326,
+              "cpu_time": 0.060806299999999994,
+              "extra_info": {
+                "Projections": [
+                  "vessel_id",
+                  "operator_name",
+                  "service_class",
+                  "valid_from",
+                  "valid_to",
+                  "muestras",
+                  "velocidad_media_kmh"
+                ],
+                "Estimated Cardinality": "505445"
+              },
+              "operator_cardinality": 2,
+              "operator_name": "PROJECTION",
+              "operator_rows_scanned": 0,
+              "operator_timing": 1.4e-05,
+              "operator_type": "PROJECTION",
+              "result_set_size": 160,
+              "system_peak_buffer_memory": 0,
+              "system_peak_temp_dir_size": 0,
+              "children": [
+                {
+                  "cumulative_cardinality": 1867,
+                  "cumulative_rows_scanned": 506326,
+                  "cpu_time": 0.060792299999999994,
+                  "extra_info": {
+                    "Groups": [
+                      "#0",
+                      "#1",
+                      "#2",
+                      "#3",
+                      "#4"
+                    ],
+                    "Aggregates": [
+                      "count(#5)",
+                      "avg(#6)"
+                    ],
+                    "Estimated Cardinality": "505445"
+                  },
+                  "operator_cardinality": 2,
+                  "operator_name": "HASH_GROUP_BY",
+                  "operator_rows_scanned": 0,
+                  "operator_timing": 0.0022186999999999997,
+                  "operator_type": "HASH_GROUP_BY",
+                  "result_set_size": 160,
+                  "system_peak_buffer_memory": 0,
+                  "system_peak_temp_dir_size": 0,
+                  "children": [
+                    {
+                      "cumulative_cardinality": 1865,
+                      "cumulative_rows_scanned": 506326,
+                      "cpu_time": 0.058573599999999997,
+                      "extra_info": {
+                        "Projections": [
+                          "vessel_id",
+                          "operator_name",
+                          "service_class",
+                          "valid_from",
+                          "valid_to",
+                          "event_id",
+                          "speed_kmh"
+                        ],
+                        "Estimated Cardinality": "505446"
+                      },
+                      "operator_cardinality": 621,
+                      "operator_name": "PROJECTION",
+                      "operator_rows_scanned": 0,
+                      "operator_timing": 1.38e-05,
+                      "operator_type": "PROJECTION",
+                      "result_set_size": 54648,
+                      "system_peak_buffer_memory": 0,
+                      "system_peak_temp_dir_size": 0,
+                      "children": [
+                        {
+                          "cumulative_cardinality": 1244,
+                          "cumulative_rows_scanned": 506326,
+                          "cpu_time": 0.058559799999999995,
+                          "extra_info": {
+                            "Join Type": "RIGHT",
+                            "Conditions": "vessel_sk = vessel_sk",
+                            "Estimated Cardinality": "505446"
+                          },
+                          "operator_cardinality": 621,
+                          "operator_name": "HASH_JOIN",
+                          "operator_rows_scanned": 0,
+                          "operator_timing": 0.000852,
+                          "operator_type": "HASH_JOIN",
+                          "result_set_size": 54648,
+                          "system_peak_buffer_memory": 0,
+                          "system_peak_temp_dir_size": 0,
+                          "children": [
+                            {
+                              "cumulative_cardinality": 621,
+                              "cumulative_rows_scanned": 505446,
+                              "cpu_time": 0.052489499999999994,
+                              "extra_info": {
+                                "Function": "READ_PARQUET",
+                                "Projections": [
+                                  "event_id",
+                                  "vessel_sk",
+                                  "speed_kmh"
+                                ],
+                                "Estimated Cardinality": "505446",
+                                "Dynamic Filters": "optional: vessel_sk IN (172639912135211149, 1126220987821938738) AND optional: vessel_sk>=172639912135211149 AND optional: vessel_sk<=1126220987821938738 AND optional: vessel_sk IN BF(vessel_sk)",
+                                "Total Files Read": "3",
+                                "Filename(s)": "C:/Users/Juan David/Documents/Codex/TrackAmazonas_T4_Consolidado_20261110/Proyecto/evidencia_consolidada/20261110T180854_e05e4e/layouts/S16/**/*.parquet"
+                              },
+                              "operator_cardinality": 621,
+                              "operator_name": "READ_PARQUET",
+                              "operator_rows_scanned": 505446,
+                              "operator_timing": 0.052489499999999994,
+                              "operator_type": "TABLE_SCAN",
+                              "result_set_size": 19872,
+                              "system_peak_buffer_memory": 0,
+                              "system_peak_temp_dir_size": 0,
+                              "children": []
+                            },
+                            {
+                              "cumulative_cardinality": 2,
+                              "cumulative_rows_scanned": 880,
+                              "cpu_time": 0.0052183,
+                              "extra_info": {
+                                "Function": "READ_PARQUET",
+                                "Projections": [
+                                  "vessel_sk",
+                                  "vessel_id",
+                                  "operator_name",
+                                  "service_class",
+                                  "valid_from",
+                                  "valid_to"
+                                ],
+                                "Filters": "vessel_id='TA-001'",
+                                "Estimated Cardinality": "176",
+                                "Total Files Read": "1",
+                                "Filename(s)": "C:/Users/Juan David/Documents/Codex/TrackAmazonas_T4_Consolidado_20261110/Proyecto/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_embarcacion.parquet"
+                              },
+                              "operator_cardinality": 2,
+                              "operator_name": "READ_PARQUET",
+                              "operator_rows_scanned": 880,
+                              "operator_timing": 0.0052183,
+                              "operator_type": "TABLE_SCAN",
+                              "result_set_size": 144,
+                              "system_peak_buffer_memory": 0,
+                              "system_peak_temp_dir_size": 0,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

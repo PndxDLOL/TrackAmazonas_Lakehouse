@@ -1,0 +1,242 @@
+{
+    "cumulative_cardinality": 993999,
+    "attach_load_storage_latency": 0.0,
+    "attach_replay_wal_latency": 0.0,
+    "blocked_thread_time": 0.0,
+    "checkpoint_latency": 0.0,
+    "cumulative_rows_scanned": 515970,
+    "commit_local_storage_latency": 0.0,
+    "cpu_time": 0.23306480000000002,
+    "extra_info": {},
+    "latency": 0.2743268,
+    "query_name": "-- I-5 adaptada: mantener las distribuciones por (route_sk,river_sk)\n-- y unir los resultados a las dimensiones después de agregarlas.\n-- Los tres percentiles siguen siendo exactos, sobre todos los eventos.\nWITH a AS (\n SELECT route_sk,river_sk,count(*) AS muestras,sum(late_sample) AS late,\n  quantile_cont(ingestion_delay_s,.5) AS p50,\n  quantile_cont(ingestion_delay_s,.95) AS p95,\n  quantile_cont(ingestion_delay_s,.99) AS p99\n FROM fact_telemetria GROUP BY route_sk,river_sk\n)\nSELECT rt.route_id,r.river_name AS rio,a.muestras,\n round(100.0*a.late/a.muestras,3) AS tardias_pct,\n round(a.p50,3) AS retraso_mediana_s,\n round(a.p95,3) AS retraso_p95_s,\n round(a.p99,3) AS retraso_p99_s\nFROM a JOIN dim_ruta rt USING(route_sk)\nJOIN dim_rio r USING(river_sk)\nORDER BY tardias_pct DESC,rt.route_id",
+    "result_set_size": 216,
+    "rows_returned": 3,
+    "system_peak_buffer_memory": 12706132,
+    "system_peak_temp_dir_size": 0,
+    "total_bytes_read": 0,
+    "total_bytes_written": 0,
+    "total_memory_allocated": 3407872,
+    "waiting_to_attach_latency": 0.0,
+    "wal_replay_entry_count": 0,
+    "write_to_wal_latency": 0.0,
+    "children": [
+        {
+            "cumulative_cardinality": 993999,
+            "cumulative_rows_scanned": 515970,
+            "cpu_time": 0.23304660000000002,
+            "extra_info": {
+                "Order By": [
+                    "round(((100.0 * a.late) / a.muestras), 3) DESC",
+                    "rt.route_id ASC"
+                ]
+            },
+            "operator_cardinality": 3,
+            "operator_name": "ORDER_BY",
+            "operator_rows_scanned": 0,
+            "operator_timing": 0.00028720000000000004,
+            "operator_type": "ORDER_BY",
+            "result_set_size": 216,
+            "system_peak_buffer_memory": 0,
+            "system_peak_temp_dir_size": 0,
+            "children": [
+                {
+                    "cumulative_cardinality": 993996,
+                    "cumulative_rows_scanned": 515970,
+                    "cpu_time": 0.23275940000000003,
+                    "extra_info": {
+                        "Projections": [
+                            "route_id",
+                            "rio",
+                            "muestras",
+                            "tardias_pct",
+                            "retraso_mediana_s",
+                            "retraso_p95_s",
+                            "retraso_p99_s"
+                        ],
+                        "Estimated Cardinality": "515963"
+                    },
+                    "operator_cardinality": 3,
+                    "operator_name": "PROJECTION",
+                    "operator_rows_scanned": 0,
+                    "operator_timing": 0.0000309,
+                    "operator_type": "PROJECTION",
+                    "result_set_size": 216,
+                    "system_peak_buffer_memory": 0,
+                    "system_peak_temp_dir_size": 0,
+                    "children": [
+                        {
+                            "cumulative_cardinality": 993993,
+                            "cumulative_rows_scanned": 515970,
+                            "cpu_time": 0.23272850000000003,
+                            "extra_info": {
+                                "Join Type": "INNER",
+                                "Conditions": "river_sk = river_sk",
+                                "Estimated Cardinality": "515963"
+                            },
+                            "operator_cardinality": 3,
+                            "operator_name": "HASH_JOIN",
+                            "operator_rows_scanned": 0,
+                            "operator_timing": 0.0005101,
+                            "operator_type": "HASH_JOIN",
+                            "result_set_size": 240,
+                            "system_peak_buffer_memory": 0,
+                            "system_peak_temp_dir_size": 0,
+                            "children": [
+                                {
+                                    "cumulative_cardinality": 993987,
+                                    "cumulative_rows_scanned": 515967,
+                                    "cpu_time": 0.23180260000000003,
+                                    "extra_info": {
+                                        "Join Type": "INNER",
+                                        "Conditions": "route_sk = route_sk",
+                                        "Estimated Cardinality": "515963"
+                                    },
+                                    "operator_cardinality": 3,
+                                    "operator_name": "HASH_JOIN",
+                                    "operator_rows_scanned": 0,
+                                    "operator_timing": 0.000577,
+                                    "operator_type": "HASH_JOIN",
+                                    "result_set_size": 204,
+                                    "system_peak_buffer_memory": 0,
+                                    "system_peak_temp_dir_size": 0,
+                                    "children": [
+                                        {
+                                            "cumulative_cardinality": 993981,
+                                            "cumulative_rows_scanned": 515964,
+                                            "cpu_time": 0.23078380000000004,
+                                            "extra_info": {
+                                                "Groups": [
+                                                    "#0",
+                                                    "#1"
+                                                ],
+                                                "Aggregates": [
+                                                    "count_star()",
+                                                    "sum(#2)",
+                                                    "quantile_cont(#3)",
+                                                    "quantile_cont(#4)",
+                                                    "quantile_cont(#5)"
+                                                ],
+                                                "Estimated Cardinality": "515963"
+                                            },
+                                            "operator_cardinality": 3,
+                                            "operator_name": "HASH_GROUP_BY",
+                                            "operator_rows_scanned": 0,
+                                            "operator_timing": 0.16538930000000002,
+                                            "operator_type": "HASH_GROUP_BY",
+                                            "result_set_size": 168,
+                                            "system_peak_buffer_memory": 0,
+                                            "system_peak_temp_dir_size": 0,
+                                            "children": [
+                                                {
+                                                    "cumulative_cardinality": 993978,
+                                                    "cumulative_rows_scanned": 515964,
+                                                    "cpu_time": 0.06539450000000001,
+                                                    "extra_info": {
+                                                        "Projections": [
+                                                            "route_sk",
+                                                            "river_sk",
+                                                            "late_sample",
+                                                            "ingestion_delay_s",
+                                                            "ingestion_delay_s",
+                                                            "ingestion_delay_s"
+                                                        ],
+                                                        "Estimated Cardinality": "515964"
+                                                    },
+                                                    "operator_cardinality": 496989,
+                                                    "operator_name": "PROJECTION",
+                                                    "operator_rows_scanned": 0,
+                                                    "operator_timing": 0.0004549999999999993,
+                                                    "operator_type": "PROJECTION",
+                                                    "result_set_size": 17891604,
+                                                    "system_peak_buffer_memory": 0,
+                                                    "system_peak_temp_dir_size": 0,
+                                                    "children": [
+                                                        {
+                                                            "cumulative_cardinality": 496989,
+                                                            "cumulative_rows_scanned": 515964,
+                                                            "cpu_time": 0.06493950000000001,
+                                                            "extra_info": {
+                                                                "Function": "READ_PARQUET",
+                                                                "Projections": [
+                                                                    "river_sk",
+                                                                    "route_sk",
+                                                                    "ingestion_delay_s",
+                                                                    "late_sample"
+                                                                ],
+                                                                "Estimated Cardinality": "515964",
+                                                                "Total Files Read": "3",
+                                                                "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet"
+                                                            },
+                                                            "operator_cardinality": 496989,
+                                                            "operator_name": "READ_PARQUET",
+                                                            "operator_rows_scanned": 515964,
+                                                            "operator_timing": 0.06493950000000001,
+                                                            "operator_type": "TABLE_SCAN",
+                                                            "result_set_size": 9939780,
+                                                            "system_peak_buffer_memory": 0,
+                                                            "system_peak_temp_dir_size": 0,
+                                                            "children": []
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "cumulative_cardinality": 3,
+                                            "cumulative_rows_scanned": 3,
+                                            "cpu_time": 0.0004418,
+                                            "extra_info": {
+                                                "Function": "READ_PARQUET",
+                                                "Projections": [
+                                                    "route_sk",
+                                                    "route_id"
+                                                ],
+                                                "Estimated Cardinality": "3",
+                                                "Total Files Read": "1",
+                                                "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_ruta.parquet"
+                                            },
+                                            "operator_cardinality": 3,
+                                            "operator_name": "READ_PARQUET",
+                                            "operator_rows_scanned": 3,
+                                            "operator_timing": 0.0004418,
+                                            "operator_type": "TABLE_SCAN",
+                                            "result_set_size": 60,
+                                            "system_peak_buffer_memory": 0,
+                                            "system_peak_temp_dir_size": 0,
+                                            "children": []
+                                        }
+                                    ]
+                                },
+                                {
+                                    "cumulative_cardinality": 3,
+                                    "cumulative_rows_scanned": 3,
+                                    "cpu_time": 0.00041579999999999997,
+                                    "extra_info": {
+                                        "Function": "READ_PARQUET",
+                                        "Projections": [
+                                            "river_sk",
+                                            "river_name"
+                                        ],
+                                        "Estimated Cardinality": "3",
+                                        "Total Files Read": "1",
+                                        "Filename(s)": "C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet"
+                                    },
+                                    "operator_cardinality": 3,
+                                    "operator_name": "READ_PARQUET",
+                                    "operator_rows_scanned": 3,
+                                    "operator_timing": 0.00041579999999999997,
+                                    "operator_type": "TABLE_SCAN",
+                                    "result_set_size": 60,
+                                    "system_peak_buffer_memory": 0,
+                                    "system_peak_temp_dir_size": 0,
+                                    "children": []
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

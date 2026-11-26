@@ -1,0 +1,73 @@
+┌───────────────────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│ CAST(f."year" AS INTEGER) │
+│             ASC           │
+│ CAST(f."month" AS INTEGER)│
+│             ASC           │
+│      r.river_name ASC     │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│       ~515,964 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│        count_star()       │
+│          sum(#3)          │
+│          avg(#4)          │
+│                           │
+│       ~515,964 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            year           │
+│           month           │
+│       anomaly_sample      │
+│         speed_kmh         │
+│                           │
+│       ~515,964 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        ├──────────────┐
+│    river_sk = river_sk    │              │
+│                           │              │
+│       ~515,964 rows       │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│        READ_PARQUET       ││        READ_PARQUET       │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          river_sk         ││          river_sk         │
+│         speed_kmh         ││         river_name        │
+│       anomaly_sample      ││                           │
+│           month           ││                           │
+│            year           ││                           │
+│                           ││                           │
+│       ~515,964 rows       ││          ~3 rows          │
+└───────────────────────────┘└───────────────────────────┘

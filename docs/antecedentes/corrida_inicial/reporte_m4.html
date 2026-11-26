@@ -1,0 +1,1186 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrackAmazonas - Taller 4</title><style>body{font:16px system-ui;max-width:1500px;margin:30px auto;padding:0 24px;color:#172438;background:#f4f6f9}header,section{background:white;padding:24px;margin:20px 0;border-radius:10px}h1{color:#072c48}a{color:#086379}table{border-collapse:collapse;width:100%}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px}.plans>div{min-width:0}pre{overflow:auto;background:#f1f3f5;padding:14px;font:12px Consolas,monospace;white-space:pre}nav{display:flex;gap:22px}details pre{white-space:pre-wrap;overflow-wrap:anywhere} @media(max-width:900px){.plans{grid-template-columns:1fr}}</style><header><h1>TrackAmazonas - Optimización M4</h1><p>Corrida 20261027T221222Z_440860 · 496,989 hechos · DuckDB 1.5.6</p><nav><a href="#resumen">Resumen</a><a href="#Q1">Q1</a><a href="#Q5">Q5</a><a href="#Q8">Q8</a></nav><p>Reporte estático, sin refresco automático. Las cifras corresponden a la corrida guardada; abrirlo no vuelve a medir.</p></header><section id="resumen"><h2>Medianas reales (ms)</h2><table><tr><th>SQL M3</th><th>Pregunta</th><th>Antes</th><th>Después</th><th>Factor</th><th>Igualdad</th></tr><tr><td>Q1</td><td>Muestras, anomalías y velocidad por río/mes</td><td>386.249</td><td>234.650</td><td>1.65x</td><td>PASS</td></tr><tr><td>Q5</td><td>Historia SCD2 de TA-001</td><td>205.440</td><td>106.187</td><td>1.93x</td><td>PASS</td></tr><tr><td>Q8</td><td>Retrasos exactos por ruta</td><td>286.239</td><td>290.173</td><td>0.99x</td><td>PASS</td></tr></table><p>Factor menor que 1: empeoró. Caché caliente, 3 warmups por variante, orden alternado, un hilo. No es una medición de Mongo ni un SLA productivo.</p></section><section id="Q1"><h2>Q1: Muestras, anomalías y velocidad por río/mes</h2><p>I-5 adaptada: agregación antes de equi-JOIN</p><p><a href="Q1/resultado.csv">Resultado</a> · <a href="Q1/muestras.csv">Todas las mediciones</a> · <a href="Q1/before.sql">SQL antes</a> · <a href="Q1/after.sql">SQL después</a></p><details><summary>Explicación de operadores</summary><pre># Lectura de planes Q1
+
+Indicador 1 como punto de entrada: lectura completa de hechos y alta cardinalidad previa a JOIN. El scan completo es necesario para estos resúmenes globales; nueve o tres filas finales no prueban lectura inútil. La oportunidad es agregación tardía: las dimensiones reciben un flujo con tantos eventos como el hecho. Se ensaya reducir ese flujo antes de unir, sin alegar un algoritmo incorrecto.
+
+Leer de abajo hacia arriba: TABLE_SCAN/READ_PARQUET -&gt; HASH_JOIN y HASH_GROUP_BY -&gt; proyección/orden. ORDER_BY con 2, 3 o 9 resultados no es lo mismo que ordenar el hecho completo.
+
+| Variante | Operador | Filas producidas | Tiempo perfil ms | Extra |
+|---|---|---:|---:|---|
+| before | ORDER_BY | 9 | 0.355 | {&#x27;Order By&#x27;: [&#x27;t.anio ASC&#x27;, &#x27;t.mes ASC&#x27;, &#x27;r.river_name ASC&#x27;]} |
+| before | HASH_GROUP_BY | 9 | 79.180 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;, &#x27;#2&#x27;], &#x27;Aggregates&#x27;: [&#x27;count_star()&#x27;, &#x27;sum(#3)&#x27;, &#x27;avg(#4)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | HASH_JOIN | 496989 | 62.198 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;river_sk = river_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | HASH_JOIN | 496989 | 19.493 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;date_sk = date_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | READ_PARQUET | 496989 | 140.107 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;date_sk&#x27;, &#x27;river_sk&#x27;, &#x27;speed_kmh&#x27;, &#x27;anomaly_sample&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;, &#x27;Dynamic Filters&#x27;: [&#x27;optional: date_sk&gt;=20260101 AND optional: date_sk&lt;=20260331&#x27;, &#x27;optional: river_sk&gt;=1 AND optional: river_sk&lt;=3&#x27;], &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet&#x27;} |
+| before | READ_PARQUET | 90 | 1.525 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;date_sk&#x27;, &#x27;anio&#x27;, &#x27;mes&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;90&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_tiempo.parquet&#x27;} |
+| before | READ_PARQUET | 3 | 0.503 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;river_name&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet&#x27;} |
+| after | ORDER_BY | 9 | 0.399 | {&#x27;Order By&#x27;: [&#x27;t.anio ASC&#x27;, &#x27;t.mes ASC&#x27;, &#x27;r.river_name ASC&#x27;]} |
+| after | HASH_GROUP_BY | 9 | 2.262 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;, &#x27;#2&#x27;], &#x27;Aggregates&#x27;: [&#x27;sum(#3)&#x27;, &#x27;sum(#4)&#x27;, &#x27;sum(#5)&#x27;, &#x27;sum(#6)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | HASH_JOIN | 15 | 2.847 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;river_sk = river_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | HASH_JOIN | 15 | 1.316 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;date_sk = date_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | HASH_GROUP_BY | 15 | 66.428 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;], &#x27;Aggregates&#x27;: [&#x27;count_star()&#x27;, &#x27;sum(#2)&#x27;, &#x27;sum(#3)&#x27;, &#x27;count(#4)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | READ_PARQUET | 496989 | 130.880 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;date_sk&#x27;, &#x27;river_sk&#x27;, &#x27;speed_kmh&#x27;, &#x27;anomaly_sample&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;, &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet&#x27;} |
+| after | READ_PARQUET | 90 | 1.215 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;date_sk&#x27;, &#x27;anio&#x27;, &#x27;mes&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;90&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_tiempo.parquet&#x27;} |
+| after | READ_PARQUET | 3 | 0.477 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;river_name&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet&#x27;} |
+
+Estos tiempos son del perfil, no de la tabla de benchmarks. Leer los planes completos en before_analyze.txt y after_analyze.txt.
+Los JSON guardan el contador rows_scanned_counter con su nombre original: no tratarlo automáticamente como I/O físico.
+</pre></details><div class="plans"><div><h3>Antes</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Q1. Volumen y tasas sobre muestras, no número de accidentes. SELECT r.river_name AS rio,t.anio,t.mes,   count(*) AS muestras,sum(f.anomaly_sample) AS muestras_anomalas,   round(100.0*sum(f.anomaly_sample)/count(*),3) AS tasa_anomalia_pct,   round(avg(f.speed_kmh),3) AS velocidad_media_kmh FROM fact_telemetria f JOIN dim_tiempo t ON f.date_sk=t.date_sk JOIN dim_rio r ON f.river_sk=r.river_sk GROUP BY r.river_name,t.anio,t.mes ORDER BY t.anio,t.mes,r.river_name
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.466s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│         t.anio ASC        │
+│         t.mes ASC         │
+│      r.river_name ASC     │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_compress_integra│
+│    l_utinyint(#1, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#2, 1)     │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│        count_star()       │
+│          sum(#3)          │
+│          avg(#4)          │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.10s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            anio           │
+│            mes            │
+│       anomaly_sample      │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│__internal_compress_integra│
+│    l_utinyint(#2, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#3, 1)     │
+│             #4            │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│        496,989 rows       │                                           │
+│           0.07s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         TABLE_SCAN        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│     date_sk = date_sk     │                             │        Projections:       │
+│                           │                             │          river_sk         │
+│                           │                             │         river_name        │
+│                           │                             │                           │
+│                           │                             │    Total Files Read: 1    │
+│           0.03s           │                             │                           │
+│                           │                             │        Filename(s):       │
+│                           │                             │ C:/Users/Juan David/.codex│
+│                           ├──────────────┐              │ /visualizations/2026/09/03│
+│                           │              │              │  /01a067d3-fd1c-74b0-aaa2 │
+│                           │              │              │       -6d1bb97178e3       │
+│                           │              │              │   /taller4_optimizacion   │
+│                           │              │              │          /entrega         │
+│                           │              │              │/TrackAmazonas_Taller4_Equi│
+│                           │              │              │     po4/lakehouse/gold    │
+│                           │              │              │/94be1ccb39cef7900103_c2d12│
+│                           │              │              │  2009fa6/dim_rio.parquet  │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│        496,989 rows       │              │              │           3 rows          │
+│          (0.03s)          │              │              │           0.00s           │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          date_sk          ││          date_sk          │
+│          river_sk         ││            anio           │
+│         speed_kmh         ││            mes            │
+│       anomaly_sample      ││                           │
+│                           ││    Total Files Read: 1    │
+│      Dynamic Filters:     ││                           │
+│     optional: date_sk&gt;    ││        Filename(s):       │
+│  =20260101 AND optional:  ││ C:/Users/Juan David/.codex│
+│      date_sk&lt;=20260331    ││ /visualizations/2026/09/03│
+│ optional: river_sk&gt;=1 AND ││  /01a067d3-fd1c-74b0-aaa2 │
+│    optional: river_sk&lt;=3  ││       -6d1bb97178e3       │
+│                           ││   /taller4_optimizacion   │
+│    Total Files Read: 3    ││          /entrega         │
+│                           ││/TrackAmazonas_Taller4_Equi│
+│        Filename(s):       ││     po4/lakehouse/gold    │
+│ C:/Users/Juan David/.codex││/94be1ccb39cef7900103_c2d12│
+│ /visualizations/2026/09/03││ 2009fa6/dim_tiempo.parquet│
+│  /01a067d3-fd1c-74b0-aaa2 ││                           │
+│       -6d1bb97178e3       ││                           │
+│   /taller4_optimizacion   ││                           │
+│          /entrega         ││                           │
+│/TrackAmazonas_Taller4_Equi││           0.00s           │
+│     po4/lakehouse/gold    ││                           │
+│/94be1ccb39cef7900103_c2d12││                           │
+│ 2009fa6/fact_telemetria/**││                           │
+│         /*.parquet        ││                           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│        496,989 rows       ││          90 rows          │
+│           0.16s           ││          (0.00s)          │
+└───────────────────────────┘└───────────────────────────┘
+</pre></div><div><h3>Después</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- I-5 adaptada: reducir el lado de hechos antes de los mismos equi-JOIN. -- No se materializa una tabla nueva ni se cambia el algoritmo a la fuerza. WITH a AS (  SELECT date_sk,river_sk,count(*) AS n,sum(anomaly_sample) AS an,         sum(speed_kmh) AS ss,count(speed_kmh) AS sc  FROM fact_telemetria GROUP BY date_sk,river_sk ) SELECT r.river_name AS rio,t.anio,t.mes,  sum(a.n) AS muestras,sum(a.an) AS muestras_anomalas,  round(100.0*sum(a.an)/sum(a.n),3) AS tasa_anomalia_pct,  round(sum(a.ss)/nullif(sum(a.sc),0),3) AS velocidad_media_kmh FROM a JOIN dim_tiempo t USING(date_sk) JOIN dim_rio r USING(river_sk) GROUP BY r.river_name,t.anio,t.mes ORDER BY t.anio,t.mes,r.river_name
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.315s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│         t.anio ASC        │
+│         t.mes ASC         │
+│      r.river_name ASC     │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_compress_integra│
+│    l_utinyint(#1, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#2, 1)     │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│          sum(#3)          │
+│          sum(#4)          │
+│          sum(#5)          │
+│          sum(#6)          │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            anio           │
+│            mes            │
+│             n             │
+│             an            │
+│             ss            │
+│             sc            │
+│                           │
+│                           │
+│                           │
+│          15 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│__internal_compress_integra│
+│    l_utinyint(#4, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#5, 1)     │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│          15 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│          15 rows          │                                           │
+│           0.00s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         TABLE_SCAN        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│     date_sk = date_sk     │                             │        Projections:       │
+│                           │                             │          river_sk         │
+│                           │                             │         river_name        │
+│                           │                             │                           │
+│                           │                             │    Total Files Read: 1    │
+│           0.00s           │                             │                           │
+│                           │                             │        Filename(s):       │
+│                           │                             │ C:/Users/Juan David/.codex│
+│                           ├──────────────┐              │ /visualizations/2026/09/03│
+│                           │              │              │  /01a067d3-fd1c-74b0-aaa2 │
+│                           │              │              │       -6d1bb97178e3       │
+│                           │              │              │   /taller4_optimizacion   │
+│                           │              │              │          /entrega         │
+│                           │              │              │/TrackAmazonas_Taller4_Equi│
+│                           │              │              │     po4/lakehouse/gold    │
+│                           │              │              │/94be1ccb39cef7900103_c2d12│
+│                           │              │              │  2009fa6/dim_rio.parquet  │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│          15 rows          │              │              │           3 rows          │
+│          (0.00s)          │              │              │           0.00s           │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│          Groups:          ││         Function:         │
+│             #0            ││        READ_PARQUET       │
+│             #1            ││                           │
+│                           ││        Projections:       │
+│        Aggregates:        ││          date_sk          │
+│        count_star()       ││            anio           │
+│          sum(#2)          ││            mes            │
+│          sum(#3)          ││                           │
+│         count(#4)         ││    Total Files Read: 1    │
+│                           ││                           │
+│                           ││        Filename(s):       │
+│                           ││ C:/Users/Juan David/.codex│
+│                           ││ /visualizations/2026/09/03│
+│           0.08s           ││  /01a067d3-fd1c-74b0-aaa2 │
+│                           ││       -6d1bb97178e3       │
+│                           ││   /taller4_optimizacion   │
+│                           ││          /entrega         │
+│                           ││/TrackAmazonas_Taller4_Equi│
+│                           ││     po4/lakehouse/gold    │
+│                           ││/94be1ccb39cef7900103_c2d12│
+│                           ││ 2009fa6/dim_tiempo.parquet│
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│          15 rows          ││          90 rows          │
+│          (0.08s)          ││           0.00s           │
+└─────────────┬─────────────┘└───────────────────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          date_sk          │
+│          river_sk         │
+│       anomaly_sample      │
+│         speed_kmh         │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│          date_sk          │
+│          river_sk         │
+│         speed_kmh         │
+│       anomaly_sample      │
+│                           │
+│    Total Files Read: 3    │
+│                           │
+│        Filename(s):       │
+│ C:/Users/Juan David/.codex│
+│ /visualizations/2026/09/03│
+│  /01a067d3-fd1c-74b0-aaa2 │
+│       -6d1bb97178e3       │
+│   /taller4_optimizacion   │
+│          /entrega         │
+│/TrackAmazonas_Taller4_Equi│
+│     po4/lakehouse/gold    │
+│/94be1ccb39cef7900103_c2d12│
+│ 2009fa6/fact_telemetria/**│
+│         /*.parquet        │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.15s           │
+└───────────────────────────┘
+</pre></div></div></section><section id="Q5"><h2>Q5: Historia SCD2 de TA-001</h2><p>I-3: orden por vessel_sk en el mismo Parquet particionado</p><p><a href="Q5/resultado.csv">Resultado</a> · <a href="Q5/muestras.csv">Todas las mediciones</a> · <a href="Q5/before.sql">SQL antes</a> · <a href="Q5/after.sql">SQL después</a></p><details><summary>Explicación de operadores</summary><pre># Lectura de planes Q5
+
+Indicador 4: oportunidad de data skipping. El filtro de dimensión TA-001 genera dos claves SCD y un filtro dinámico sobre vessel_sk. En el orden por fecha, los min/max de vessel_sk se solapan ampliamente. El scan produce 621 coincidencias en el fixture de 500k, no significa que solo examinó 621 filas. El LEFT JOIN se ejecuta como RIGHT HASH_JOIN preservando las filas de la dimensión; no es un error.
+
+Leer de abajo hacia arriba: TABLE_SCAN/READ_PARQUET -&gt; HASH_JOIN y HASH_GROUP_BY -&gt; proyección/orden. ORDER_BY con 2, 3 o 9 resultados no es lo mismo que ordenar el hecho completo.
+
+| Variante | Operador | Filas producidas | Tiempo perfil ms | Extra |
+|---|---|---:|---:|---|
+| before | ORDER_BY | 2 | 0.204 | {&#x27;Order By&#x27;: &#x27;v.valid_from ASC&#x27;} |
+| before | HASH_GROUP_BY | 2 | 2.615 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;, &#x27;#2&#x27;, &#x27;#3&#x27;, &#x27;#4&#x27;], &#x27;Aggregates&#x27;: [&#x27;count(#5)&#x27;, &#x27;avg(#6)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| before | HASH_JOIN | 621 | 6.545 | {&#x27;Join Type&#x27;: &#x27;RIGHT&#x27;, &#x27;Conditions&#x27;: &#x27;vessel_sk = vessel_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | READ_PARQUET | 621 | 170.932 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;event_id&#x27;, &#x27;vessel_sk&#x27;, &#x27;speed_kmh&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;, &#x27;Dynamic Filters&#x27;: &#x27;optional: vessel_sk IN (172639912135211149, 1126220987821938738) AND optional: vessel_sk&gt;=172639912135211149 AND optional: vessel_sk&lt;=1126220987821938738 AND optional: vessel_sk IN BF(vessel_sk)&#x27;, &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet&#x27;} |
+| before | READ_PARQUET | 2 | 2.619 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;vessel_sk&#x27;, &#x27;vessel_id&#x27;, &#x27;operator_name&#x27;, &#x27;service_class&#x27;, &#x27;valid_from&#x27;, &#x27;valid_to&#x27;], &#x27;Filters&#x27;: &quot;vessel_id=&#x27;TA-001&#x27;&quot;, &#x27;Estimated Cardinality&#x27;: &#x27;176&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_embarcacion.parquet&#x27;} |
+| after | ORDER_BY | 2 | 0.507 | {&#x27;Order By&#x27;: &#x27;v.valid_from ASC&#x27;} |
+| after | HASH_GROUP_BY | 2 | 2.754 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;, &#x27;#2&#x27;, &#x27;#3&#x27;, &#x27;#4&#x27;], &#x27;Aggregates&#x27;: [&#x27;count(#5)&#x27;, &#x27;avg(#6)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;513935&#x27;} |
+| after | HASH_JOIN | 621 | 0.536 | {&#x27;Join Type&#x27;: &#x27;RIGHT&#x27;, &#x27;Conditions&#x27;: &#x27;vessel_sk = vessel_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;513936&#x27;} |
+| after | READ_PARQUET | 621 | 88.771 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;event_id&#x27;, &#x27;vessel_sk&#x27;, &#x27;speed_kmh&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;513936&#x27;, &#x27;Dynamic Filters&#x27;: &#x27;optional: vessel_sk IN (172639912135211149, 1126220987821938738) AND optional: vessel_sk&gt;=172639912135211149 AND optional: vessel_sk&lt;=1126220987821938738 AND optional: vessel_sk IN BF(vessel_sk)&#x27;, &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/evidence_m4/20261027T221222Z_440860/variants/q5_by_vessel/**/*.parquet&#x27;} |
+| after | READ_PARQUET | 2 | 2.345 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;vessel_sk&#x27;, &#x27;vessel_id&#x27;, &#x27;operator_name&#x27;, &#x27;service_class&#x27;, &#x27;valid_from&#x27;, &#x27;valid_to&#x27;], &#x27;Filters&#x27;: &quot;vessel_id=&#x27;TA-001&#x27;&quot;, &#x27;Estimated Cardinality&#x27;: &#x27;176&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_embarcacion.parquet&#x27;} |
+
+Estos tiempos son del perfil, no de la tabla de benchmarks. Leer los planes completos en before_analyze.txt y after_analyze.txt.
+Los JSON guardan el contador rows_scanned_counter con su nombre original: no tratarlo automáticamente como I/O físico.
+
+Candidatos por min/max: 10/10 -&gt; 6/10. Es potencial de descarte por estadísticas, no medición de disco.
+Reescritura aislada 8534.805 ms; 14904223 bytes adicionales. El multiconjunto completo se verificó en ambos sentidos con EXCEPT ALL.
+</pre></details><div class="plans"><div><h3>Antes</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Q5. Cambio real en el fixture académico, lookup según tiempo del evento. SELECT v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to,  count(f.event_id) AS muestras,  round(avg(f.speed_kmh),3) AS velocidad_media_kmh FROM dim_embarcacion v LEFT JOIN fact_telemetria f ON f.vessel_sk=v.vessel_sk WHERE v.vessel_id=&#x27;TA-001&#x27; GROUP BY v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to ORDER BY v.valid_from
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.249s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│      v.valid_from ASC     │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          muestras         │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│                           │
+│        Aggregates:        │
+│         count(#5)         │
+│          avg(#6)          │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.01s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          event_id         │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│          621 rows         │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: RIGHT     │
+│                           │
+│        Conditions:        │
+│   vessel_sk = vessel_sk   ├──────────────┐
+│                           │              │
+│                           │              │
+│                           │              │
+│          621 rows         │              │
+│           0.01s           │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          event_id         ││         vessel_sk         │
+│         vessel_sk         ││         vessel_id         │
+│         speed_kmh         ││       operator_name       │
+│                           ││       service_class       │
+│      Dynamic Filters:     ││         valid_from        │
+│  optional: vessel_sk IN   ││          valid_to         │
+│    (172639912135211149,   ││                           │
+│  1126220987821938738) AND ││          Filters:         │
+│    optional: vessel_sk&gt;   ││     vessel_id=&#x27;TA-001&#x27;    │
+│  =172639912135211149 AND  ││                           │
+│    optional: vessel_sk&lt;   ││    Total Files Read: 1    │
+│  =1126220987821938738 AND ││                           │
+│  optional: vessel_sk IN BF││        Filename(s):       │
+│        (vessel_sk)        ││ C:/Users/Juan David/.codex│
+│                           ││ /visualizations/2026/09/03│
+│    Total Files Read: 3    ││  /01a067d3-fd1c-74b0-aaa2 │
+│                           ││       -6d1bb97178e3       │
+│        Filename(s):       ││   /taller4_optimizacion   │
+│ C:/Users/Juan David/.codex││          /entrega         │
+│ /visualizations/2026/09/03││/TrackAmazonas_Taller4_Equi│
+│  /01a067d3-fd1c-74b0-aaa2 ││     po4/lakehouse/gold    │
+│       -6d1bb97178e3       ││/94be1ccb39cef7900103_c2d12│
+│   /taller4_optimizacion   ││  2009fa6/dim_embarcacion  │
+│          /entrega         ││          .parquet         │
+│/TrackAmazonas_Taller4_Equi││                           │
+│     po4/lakehouse/gold    ││                           │
+│/94be1ccb39cef7900103_c2d12││                           │
+│ 2009fa6/fact_telemetria/**││                           │
+│         /*.parquet        ││           0.01s           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│          621 rows         ││           2 rows          │
+│           0.17s           ││          (0.01s)          │
+└───────────────────────────┘└───────────────────────────┘
+</pre></div><div><h3>Después</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Q5. Cambio real en el fixture académico, lookup según tiempo del evento. SELECT v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to,  count(f.event_id) AS muestras,  round(avg(f.speed_kmh),3) AS velocidad_media_kmh FROM dim_embarcacion v LEFT JOIN fact_telemetria f ON f.vessel_sk=v.vessel_sk WHERE v.vessel_id=&#x27;TA-001&#x27; GROUP BY v.vessel_id,v.operator_name,v.service_class,v.valid_from,v.valid_to ORDER BY v.valid_from
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0954s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│      v.valid_from ASC     │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          muestras         │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│                           │
+│        Aggregates:        │
+│         count(#5)         │
+│          avg(#6)          │
+│                           │
+│                           │
+│                           │
+│           2 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         vessel_id         │
+│       operator_name       │
+│       service_class       │
+│         valid_from        │
+│          valid_to         │
+│          event_id         │
+│         speed_kmh         │
+│                           │
+│                           │
+│                           │
+│          621 rows         │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: RIGHT     │
+│                           │
+│        Conditions:        │
+│   vessel_sk = vessel_sk   ├──────────────┐
+│                           │              │
+│                           │              │
+│                           │              │
+│          621 rows         │              │
+│           0.00s           │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          event_id         ││         vessel_sk         │
+│         vessel_sk         ││         vessel_id         │
+│         speed_kmh         ││       operator_name       │
+│                           ││       service_class       │
+│      Dynamic Filters:     ││         valid_from        │
+│  optional: vessel_sk IN   ││          valid_to         │
+│    (172639912135211149,   ││                           │
+│  1126220987821938738) AND ││          Filters:         │
+│    optional: vessel_sk&gt;   ││     vessel_id=&#x27;TA-001&#x27;    │
+│  =172639912135211149 AND  ││                           │
+│    optional: vessel_sk&lt;   ││    Total Files Read: 1    │
+│  =1126220987821938738 AND ││                           │
+│  optional: vessel_sk IN BF││        Filename(s):       │
+│        (vessel_sk)        ││ C:/Users/Juan David/.codex│
+│                           ││ /visualizations/2026/09/03│
+│    Total Files Read: 3    ││  /01a067d3-fd1c-74b0-aaa2 │
+│                           ││       -6d1bb97178e3       │
+│        Filename(s):       ││   /taller4_optimizacion   │
+│ C:/Users/Juan David/.codex││          /entrega         │
+│ /visualizations/2026/09/03││/TrackAmazonas_Taller4_Equi│
+│  /01a067d3-fd1c-74b0-aaa2 ││     po4/lakehouse/gold    │
+│       -6d1bb97178e3       ││/94be1ccb39cef7900103_c2d12│
+│   /taller4_optimizacion   ││  2009fa6/dim_embarcacion  │
+│          /entrega         ││          .parquet         │
+│/TrackAmazonas_Taller4_Equi││                           │
+│      po4/evidence_m4      ││                           │
+│  /20261027T221222Z_440860 ││                           │
+│ /variants/q5_by_vessel/**/││                           │
+│         *.parquet         ││           0.00s           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│          621 rows         ││           2 rows          │
+│           0.05s           ││          (0.00s)          │
+└───────────────────────────┘└───────────────────────────┘
+</pre></div></div></section><section id="Q8"><h2>Q8: Retrasos exactos por ruta</h2><p>I-5 adaptada: agregación antes de equi-JOIN</p><p><a href="Q8/resultado.csv">Resultado</a> · <a href="Q8/muestras.csv">Todas las mediciones</a> · <a href="Q8/before.sql">SQL antes</a> · <a href="Q8/after.sql">SQL después</a></p><details><summary>Explicación de operadores</summary><pre># Lectura de planes Q8
+
+Indicador 1 como punto de entrada: lectura completa de hechos y alta cardinalidad previa a JOIN. El scan completo es necesario para estos resúmenes globales; nueve o tres filas finales no prueban lectura inútil. La oportunidad es agregación tardía: las dimensiones reciben un flujo con tantos eventos como el hecho. Se ensaya reducir ese flujo antes de unir, sin alegar un algoritmo incorrecto.
+
+Leer de abajo hacia arriba: TABLE_SCAN/READ_PARQUET -&gt; HASH_JOIN y HASH_GROUP_BY -&gt; proyección/orden. ORDER_BY con 2, 3 o 9 resultados no es lo mismo que ordenar el hecho completo.
+
+| Variante | Operador | Filas producidas | Tiempo perfil ms | Extra |
+|---|---|---:|---:|---|
+| before | ORDER_BY | 3 | 0.250 | {&#x27;Order By&#x27;: [&#x27;round(((100.0 * sum(f.late_sample)) / count_star()), 3) DESC&#x27;, &#x27;rt.route_id ASC&#x27;]} |
+| before | HASH_GROUP_BY | 3 | 254.973 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;], &#x27;Aggregates&#x27;: [&#x27;count_star()&#x27;, &#x27;sum(#2)&#x27;, &#x27;quantile_cont(#3)&#x27;, &#x27;quantile_cont(#4)&#x27;, &#x27;quantile_cont(#5)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| before | HASH_JOIN | 496989 | 56.276 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;river_sk = river_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | HASH_JOIN | 496989 | 57.428 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;route_sk = route_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;} |
+| before | READ_PARQUET | 496989 | 126.320 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;route_sk&#x27;, &#x27;ingestion_delay_s&#x27;, &#x27;late_sample&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;, &#x27;Dynamic Filters&#x27;: [&#x27;optional: river_sk&gt;=1 AND optional: river_sk&lt;=3&#x27;, &#x27;optional: route_sk&gt;=1 AND optional: route_sk&lt;=3&#x27;], &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet&#x27;} |
+| before | READ_PARQUET | 3 | 0.525 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;route_sk&#x27;, &#x27;route_id&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_ruta.parquet&#x27;} |
+| before | READ_PARQUET | 3 | 1.041 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;river_name&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet&#x27;} |
+| after | ORDER_BY | 3 | 0.287 | {&#x27;Order By&#x27;: [&#x27;round(((100.0 * a.late) / a.muestras), 3) DESC&#x27;, &#x27;rt.route_id ASC&#x27;]} |
+| after | HASH_JOIN | 3 | 0.510 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;river_sk = river_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | HASH_JOIN | 3 | 0.577 | {&#x27;Join Type&#x27;: &#x27;INNER&#x27;, &#x27;Conditions&#x27;: &#x27;route_sk = route_sk&#x27;, &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | HASH_GROUP_BY | 3 | 165.389 | {&#x27;Groups&#x27;: [&#x27;#0&#x27;, &#x27;#1&#x27;], &#x27;Aggregates&#x27;: [&#x27;count_star()&#x27;, &#x27;sum(#2)&#x27;, &#x27;quantile_cont(#3)&#x27;, &#x27;quantile_cont(#4)&#x27;, &#x27;quantile_cont(#5)&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515963&#x27;} |
+| after | READ_PARQUET | 496989 | 64.940 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;route_sk&#x27;, &#x27;ingestion_delay_s&#x27;, &#x27;late_sample&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;515964&#x27;, &#x27;Total Files Read&#x27;: &#x27;3&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/fact_telemetria/**/*.parquet&#x27;} |
+| after | READ_PARQUET | 3 | 0.442 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;route_sk&#x27;, &#x27;route_id&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_ruta.parquet&#x27;} |
+| after | READ_PARQUET | 3 | 0.416 | {&#x27;Function&#x27;: &#x27;READ_PARQUET&#x27;, &#x27;Projections&#x27;: [&#x27;river_sk&#x27;, &#x27;river_name&#x27;], &#x27;Estimated Cardinality&#x27;: &#x27;3&#x27;, &#x27;Total Files Read&#x27;: &#x27;1&#x27;, &#x27;Filename(s)&#x27;: &#x27;C:/Users/Juan David/.codex/visualizations/2026/09/03/01a067d3-fd1c-74b0-aaa2-6d1bb97178e3/taller4_optimizacion/entrega/TrackAmazonas_Taller4_Equipo4/lakehouse/gold/94be1ccb39cef7900103_c2d122009fa6/dim_rio.parquet&#x27;} |
+
+Estos tiempos son del perfil, no de la tabla de benchmarks. Leer los planes completos en before_analyze.txt y after_analyze.txt.
+Los JSON guardan el contador rows_scanned_counter con su nombre original: no tratarlo automáticamente como I/O físico.
+</pre></details><div class="plans"><div><h3>Antes</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Priorizar revisión por ruta con un denominador explícito. SELECT rt.route_id,r.river_name AS rio,count(*) AS muestras,   round(100.0*sum(f.late_sample)/count(*),3) AS tardias_pct,   round(quantile_cont(f.ingestion_delay_s,.5),3) AS retraso_mediana_s,   round(quantile_cont(f.ingestion_delay_s,.95),3) AS retraso_p95_s,   round(quantile_cont(f.ingestion_delay_s,.99),3) AS retraso_p99_s FROM fact_telemetria f JOIN dim_ruta rt USING(route_sk) JOIN dim_rio r USING(river_sk) GROUP BY rt.route_id,r.river_name ORDER BY tardias_pct DESC,rt.route_id
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.456s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│   round(((100.0 * sum(f   │
+│      .late_sample)) /     │
+│   count_star()), 3) DESC  │
+│      rt.route_id ASC      │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_id         │
+│            rio            │
+│          muestras         │
+│        tardias_pct        │
+│     retraso_mediana_s     │
+│       retraso_p95_s       │
+│       retraso_p99_s       │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│                           │
+│        Aggregates:        │
+│        count_star()       │
+│          sum(#2)          │
+│     quantile_cont(#3)     │
+│     quantile_cont(#4)     │
+│     quantile_cont(#5)     │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.24s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_id         │
+│         river_name        │
+│        late_sample        │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│        496,989 rows       │                                           │
+│           0.03s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         TABLE_SCAN        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│    route_sk = route_sk    │                             │        Projections:       │
+│                           │                             │          river_sk         │
+│                           │                             │         river_name        │
+│                           │                             │                           │
+│                           │                             │    Total Files Read: 1    │
+│           0.04s           │                             │                           │
+│                           │                             │        Filename(s):       │
+│                           │                             │ C:/Users/Juan David/.codex│
+│                           ├──────────────┐              │ /visualizations/2026/09/03│
+│                           │              │              │  /01a067d3-fd1c-74b0-aaa2 │
+│                           │              │              │       -6d1bb97178e3       │
+│                           │              │              │   /taller4_optimizacion   │
+│                           │              │              │          /entrega         │
+│                           │              │              │/TrackAmazonas_Taller4_Equi│
+│                           │              │              │     po4/lakehouse/gold    │
+│                           │              │              │/94be1ccb39cef7900103_c2d12│
+│                           │              │              │  2009fa6/dim_rio.parquet  │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│        496,989 rows       │              │              │           3 rows          │
+│          (0.04s)          │              │              │           0.00s           │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│          river_sk         ││          route_sk         │
+│          route_sk         ││          route_id         │
+│     ingestion_delay_s     ││                           │
+│        late_sample        ││    Total Files Read: 1    │
+│                           ││                           │
+│      Dynamic Filters:     ││        Filename(s):       │
+│ optional: river_sk&gt;=1 AND ││ C:/Users/Juan David/.codex│
+│    optional: river_sk&lt;=3  ││ /visualizations/2026/09/03│
+│ optional: route_sk&gt;=1 AND ││  /01a067d3-fd1c-74b0-aaa2 │
+│    optional: route_sk&lt;=3  ││       -6d1bb97178e3       │
+│                           ││   /taller4_optimizacion   │
+│    Total Files Read: 3    ││          /entrega         │
+│                           ││/TrackAmazonas_Taller4_Equi│
+│        Filename(s):       ││     po4/lakehouse/gold    │
+│ C:/Users/Juan David/.codex││/94be1ccb39cef7900103_c2d12│
+│ /visualizations/2026/09/03││  2009fa6/dim_ruta.parquet │
+│  /01a067d3-fd1c-74b0-aaa2 ││                           │
+│       -6d1bb97178e3       ││                           │
+│   /taller4_optimizacion   ││                           │
+│          /entrega         ││                           │
+│/TrackAmazonas_Taller4_Equi││           0.00s           │
+│     po4/lakehouse/gold    ││                           │
+│/94be1ccb39cef7900103_c2d12││                           │
+│ 2009fa6/fact_telemetria/**││                           │
+│         /*.parquet        ││                           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│        496,989 rows       ││           3 rows          │
+│           0.08s           ││          (0.00s)          │
+└───────────────────────────┘└───────────────────────────┘
+</pre></div><div><h3>Después</h3><pre>┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- I-5 adaptada: mantener las distribuciones por (route_sk,river_sk) -- y unir los resultados a las dimensiones después de agregarlas. -- Los tres percentiles siguen siendo exactos, sobre todos los eventos. WITH a AS (  SELECT route_sk,river_sk,count(*) AS muestras,sum(late_sample) AS late,   quantile_cont(ingestion_delay_s,.5) AS p50,   quantile_cont(ingestion_delay_s,.95) AS p95,   quantile_cont(ingestion_delay_s,.99) AS p99  FROM fact_telemetria GROUP BY route_sk,river_sk ) SELECT rt.route_id,r.river_name AS rio,a.muestras,  round(100.0*a.late/a.muestras,3) AS tardias_pct,  round(a.p50,3) AS retraso_mediana_s,  round(a.p95,3) AS retraso_p95_s,  round(a.p99,3) AS retraso_p99_s FROM a JOIN dim_ruta rt USING(route_sk) JOIN dim_rio r USING(river_sk) ORDER BY tardias_pct DESC,rt.route_id
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.266s              ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│ round(((100.0 * a.late) / │
+│    a.muestras), 3) DESC   │
+│      rt.route_id ASC      │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_id         │
+│            rio            │
+│          muestras         │
+│        tardias_pct        │
+│     retraso_mediana_s     │
+│       retraso_p95_s       │
+│       retraso_p99_s       │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│           3 rows          │                                           │
+│           0.00s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         TABLE_SCAN        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│    route_sk = route_sk    │                             │        Projections:       │
+│                           │                             │          river_sk         │
+│                           │                             │         river_name        │
+│                           │                             │                           │
+│                           │                             │    Total Files Read: 1    │
+│           0.00s           │                             │                           │
+│                           │                             │        Filename(s):       │
+│                           │                             │ C:/Users/Juan David/.codex│
+│                           ├──────────────┐              │ /visualizations/2026/09/03│
+│                           │              │              │  /01a067d3-fd1c-74b0-aaa2 │
+│                           │              │              │       -6d1bb97178e3       │
+│                           │              │              │   /taller4_optimizacion   │
+│                           │              │              │          /entrega         │
+│                           │              │              │/TrackAmazonas_Taller4_Equi│
+│                           │              │              │     po4/lakehouse/gold    │
+│                           │              │              │/94be1ccb39cef7900103_c2d12│
+│                           │              │              │  2009fa6/dim_rio.parquet  │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│           3 rows          │              │              │           3 rows          │
+│          (0.00s)          │              │              │           0.00s           │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│          Groups:          ││         Function:         │
+│             #0            ││        READ_PARQUET       │
+│             #1            ││                           │
+│                           ││        Projections:       │
+│        Aggregates:        ││          route_sk         │
+│        count_star()       ││          route_id         │
+│          sum(#2)          ││                           │
+│     quantile_cont(#3)     ││    Total Files Read: 1    │
+│     quantile_cont(#4)     ││                           │
+│     quantile_cont(#5)     ││        Filename(s):       │
+│                           ││ C:/Users/Juan David/.codex│
+│                           ││ /visualizations/2026/09/03│
+│                           ││  /01a067d3-fd1c-74b0-aaa2 │
+│                           ││       -6d1bb97178e3       │
+│           0.16s           ││   /taller4_optimizacion   │
+│                           ││          /entrega         │
+│                           ││/TrackAmazonas_Taller4_Equi│
+│                           ││     po4/lakehouse/gold    │
+│                           ││/94be1ccb39cef7900103_c2d12│
+│                           ││  2009fa6/dim_ruta.parquet │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│           3 rows          ││           3 rows          │
+│          (0.16s)          ││           0.00s           │
+└─────────────┬─────────────┘└───────────────────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_sk         │
+│          river_sk         │
+│        late_sample        │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│          river_sk         │
+│          route_sk         │
+│     ingestion_delay_s     │
+│        late_sample        │
+│                           │
+│    Total Files Read: 3    │
+│                           │
+│        Filename(s):       │
+│ C:/Users/Juan David/.codex│
+│ /visualizations/2026/09/03│
+│  /01a067d3-fd1c-74b0-aaa2 │
+│       -6d1bb97178e3       │
+│   /taller4_optimizacion   │
+│          /entrega         │
+│/TrackAmazonas_Taller4_Equi│
+│     po4/lakehouse/gold    │
+│/94be1ccb39cef7900103_c2d12│
+│ 2009fa6/fact_telemetria/**│
+│         /*.parquet        │
+│                           │
+│                           │
+│                           │
+│        496,989 rows       │
+│           0.06s           │
+└───────────────────────────┘
+</pre></div></div></section></html>

@@ -1,0 +1,52 @@
+﻿TRACKAMAZONAS TALLER 4 - COMANDOS Y UTILIDAD
+Equipo 4 - 10 de noviembre de 2026
+
+Ejecute desde la carpeta Proyecto. En PowerShell puede usar rutas con /.
+
+1. PREPARAR (solo la primera vez)
+py -3 -m venv .venv
+  Crea un entorno Python local. Requiere una instalación compatible.
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+  Instala las versiones fijadas. Requiere conexión a internet.
+Alternativa: doble clic en Preparar_Entorno.cmd.
+
+2. ABRIR EVIDENCIA
+./Ver_Evidencia.cmd
+  Abre el HTML de latest_full.json. Es evidencia guardada, sin refresco.
+
+3. CONSULTAR EN VIVO
+./.venv/Scripts/python.exe demo_consolidado.py
+  Menú: E1, E3, E4, E5, A2 o cualquier otro caso; salir para terminar.
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E1
+  Q1 antes/después. Misma respuesta; agrupar antes de JOIN.
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E3
+  Q5 con mismo SQL, dos layouts. Conserva la historia SCD2.
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E5 --plan
+  Q8 exacta. Muestra el perfil y el cambio a una lista de cuantiles.
+  Estos comandos no publican tiempos nuevos ni sustituyen el informe.
+Alternativa de menú: doble clic en Iniciar_Demo.cmd.
+
+4. COMPROBAR CÓDIGO
+./.venv/Scripts/python.exe -m consolidado.selftest
+  Pruebas M3/M4 y consolidación. Esperado: 22 PASS, 1 SKIP opcional Delta.
+  Escribe docs/pruebas_consolidadas.json y .txt. No consulta Docker.
+
+5. RECALCULAR MEDICIONES (antes o después de exponer)
+./.venv/Scripts/python.exe main_consolidado.py
+  Doce casos, 25 parejas y 3 calentamientos; nueva carpeta de evidencia.
+./.venv/Scripts/python.exe main_consolidado.py --experimento E5
+  Recalcula solo E5. No cambia latest_full.json.
+./.venv/Scripts/python.exe main_consolidado.py --repeats 5 --warmups 2
+  Ensayo mínimo, menor estabilidad. Se identifica en su run.json.
+
+6. REGENERAR M3 EN UNA CARPETA SEPARADA
+./.venv/Scripts/python.exe main.py --root ensayo_m3 --rows 500000 --seed 42
+  Genera otra fuente, Bronze, Silver y Gold sin cambiar la referencia M4.
+./.venv/Scripts/python.exe main.py --root ensayo_v3 --input-v3 ruta/events.jsonl
+  Importa una captura V3 ya exportada; no conecta por sí mismo a MongoDB.
+
+ORDEN DE DEMO DE 5 MINUTOS
+HTML y batch; E1; E3; E5; C0/C2 y pruebas. La guía PDF amplía qué decir.
+No lance otro benchmark mientras haya uno activo. Si hay error, lea failure.json.
+Los planes guardados conservan las rutas del equipo que realizó la medición.
+La demo resuelve las rutas de los archivos de forma relativa al proyecto.

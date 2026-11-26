@@ -1,0 +1,41 @@
+{
+  "project": "TrackAmazonas Taller 3",
+  "batch_id": "94be1ccb39cef7900103",
+  "source_profile": {
+    "profile": "academic_sqlite",
+    "rows_requested": 500000,
+    "seed": 42,
+    "synthetic": true,
+    "dataset_version": "2.0.0",
+    "description": "Ráfagas GPS cada 30 s en cinco ventanas de 800 barcos dentro de 90 días; no es captura continua."
+  },
+  "files_original_m3": {
+    "scripts/analyze.py": "10283728d46fc560be6f5b8bfcc484c22c83ceda083bfcaa3e5e27acaa098bc9",
+    "scripts/benchmark.py": "fece666d384a0b61643838b8af46a29b4a99ab4c6375c99292b21afaa9e8f742",
+    "scripts/benchmark_mongo_v3.py": "65c885f51d0b517c1dae9d3569f4c05ba961b3980bcc33759ff856360eeac164",
+    "scripts/common.py": "e0495c9f6bd0979990e64d70e8a9ff6263ee6df1b0eee463b2eb604979176e76",
+    "scripts/dashboard.py": "a39125183342302bdbe2b2dbb4efd0ef4d7bc176d71905ea1b8fa629864743b8",
+    "scripts/delta_demo.py": "d40bf93859e80a1cfdc08190963fbe8a2a2962830586e04c1b510cc9cfe22a1a",
+    "scripts/export_v3.py": "7aafacf7995e67a05a252a041ab0579fd67db5e233f57981d6fc664cdfa59900",
+    "scripts/extract.py": "ad8a657b29b4888aec5705f8723eb4a2f8bddcc9739d818e2bc1da569a3316d2",
+    "scripts/source.py": "1831c9fdbece3c6cd026754cceb951e5bf0cff924f60c48ac2b07e60ea99bf10",
+    "scripts/transform_gold.py": "4319e24d15468fc90d404edb222b7357017c900533f34d9e6410b710210d4114",
+    "scripts/transform_silver.py": "0778009121a77c23fbdc555cb958be1cb2c8cf179b67975ebb6b9ea6e5c9f389",
+    "scripts/__init__.py": "e4b9dfeb3ebcd2daceea41b91981e307dc43405787affe1bcdc91f75af7274f6",
+    "queries/01_muestras_rio_mes.sql": "79bd974a4e271b817c393e3575bf8ebdb787a7efcf2333f311dbfb0759e7b28b",
+    "queries/02_retraso_llegada.sql": "a17f9e29cc71c9c6d08ec1f5b9bbac01b81d326d43f197a46beaa78978e79c11",
+    "queries/03_comparacion_rutas.sql": "9267fd0bc0af1d5cb56adf2407c90415d7d93722c27fc8287698ac5624f5dbb6",
+    "queries/04_embarcaciones_priorizar.sql": "1f8ea857e8ecc31eab4b81e138ff740148e9b533eb230421718ad74c66e86a7e",
+    "queries/05_historia_scd.sql": "b331dc0572be7e8bd3c57f2c55ff779628ecd78cc645fa653ac928b421e13c63",
+    "queries/06_tardios_por_fecha.sql": "f2c07b4918cdc5279a3044a075f398ec6e1c9b2cf8b5a0809ac2576efa5e11ea",
+    "queries/07_resumen_horario.sql": "655fd3ec35b45eb8d38ed6bae20a6bb0a5e8f92491dfab22d528a4d1b0e8439d",
+    "queries/08_retrasos_por_ruta.sql": "771b385734c462812a6970d7d9535d3682a5588e7d862a3de0f8b29e5362df45",
+    "tests/test_delta_optional.py": "13b536cefe8d366323cdf88894c9d3f258773bed8a7f4d210b8fc2ddf7a9d9a4",
+    "tests/test_hourly.py": "62c77d9230e2ff26870f26713bfbb1620ba2cfe11a0462ec7d42ec2c36f56944",
+    "tests/test_pipeline.py": "842d22815092c38eee56a80dd0dac71d1f97bc1cc41839910fe20003952f714e",
+    "tests/test_v3_and_failures.py": "4da8509baf815e88cbb311086dcedc16f1be80045667e665e6aca840d2dd9036",
+    "tests/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "fact_rows": 496989,
+  "policy": "Copia independiente; no se modifica Taller 3 ni Taller 2. Snapshot Silver/Gold incluido; Bronze y fuente se regeneran con main.py."
+}

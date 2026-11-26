@@ -1,0 +1,206 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Serving existente en Gold M3. No atribuir costo cero a su preparación previa. SELECT r.river_name AS rio,a.year::INTEGER AS anio,a.month::INTEGER AS mes,  sum(a.event_count) AS muestras,sum(a.anomaly_samples) AS muestras_anomalas,  round(100.0*sum(a.anomaly_samples)/sum(a.event_count),3) AS tasa_anomalia_pct,  round(sum(a.speed_sum)/nullif(sum(a.speed_count),0),3) AS velocidad_media_kmh FROM agg_rio_mes a JOIN dim_rio r USING(river_sk) GROUP BY r.river_name,a.year,a.month ORDER BY anio,mes,rio
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0298s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│ CAST(a."year" AS INTEGER) │
+│             ASC           │
+│ CAST(a."month" AS INTEGER)│
+│             ASC           │
+│      r.river_name ASC     │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_compress_integra│
+│    l_utinyint(#1, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#2, 1)     │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│            rio            │
+│            anio           │
+│            mes            │
+│          muestras         │
+│     muestras_anomalas     │
+│     tasa_anomalia_pct     │
+│    velocidad_media_kmh    │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│__internal_decompress_integ│
+│   ral_integer(#1, 2026)   │
+│__internal_decompress_integ│
+│     ral_integer(#2, 1)    │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│        Aggregates:        │
+│          sum(#3)          │
+│          sum(#4)          │
+│          sum(#5)          │
+│          sum(#6)          │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         river_name        │
+│            year           │
+│           month           │
+│        event_count        │
+│      anomaly_samples      │
+│         speed_sum         │
+│        speed_count        │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│__internal_compress_integra│
+│    l_utinyint(#0, 2026)   │
+│__internal_compress_integra│
+│     l_utinyint(#1, 1)     │
+│             #2            │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           9 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│    river_sk = river_sk    ├──────────────┐
+│                           │              │
+│                           │              │
+│                           │              │
+│           9 rows          │              │
+│           0.00s           │              │
+└─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        │
+│    ────────────────────   ││    ────────────────────   │
+│         Function:         ││         Function:         │
+│        READ_PARQUET       ││        READ_PARQUET       │
+│                           ││                           │
+│        Projections:       ││        Projections:       │
+│            year           ││          river_sk         │
+│           month           ││         river_name        │
+│          river_sk         ││                           │
+│        event_count        ││    Total Files Read: 1    │
+│      anomaly_samples      ││                           │
+│         speed_sum         ││        Filename(s):       │
+│        speed_count        ││    C:/Users/Juan David    │
+│                           ││      /Documents/Codex     │
+│      Dynamic Filters:     ││/TrackAmazonas_T4_Consolida│
+│ optional: river_sk>=1 AND ││    do_20261110/Proyecto   │
+│    optional: river_sk<=3  ││      /lakehouse/gold      │
+│                           ││/94be1ccb39cef7900103_c2d12│
+│    Total Files Read: 1    ││  2009fa6/dim_rio.parquet  │
+│                           ││                           │
+│        Filename(s):       ││                           │
+│    C:/Users/Juan David    ││                           │
+│      /Documents/Codex     ││                           │
+│/TrackAmazonas_T4_Consolida││           0.00s           │
+│    do_20261110/Proyecto   ││                           │
+│      /lakehouse/gold      ││                           │
+│/94be1ccb39cef7900103_c2d12││                           │
+│2009fa6/agg_rio_mes.parquet││                           │
+│                           ││                           │
+│                           ││                           │
+│                           ││                           │
+│           9 rows          ││           3 rows          │
+│           0.00s           ││          (0.00s)          │
+└───────────────────────────┘└───────────────────────────┘

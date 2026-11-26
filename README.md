@@ -1,188 +1,123 @@
-# TrackAmazonas Mini Lakehouse del Equipo 4 versión consolidada 2
+# TrackAmazonas · Taller 4 consolidado · Equipo 4
 
-Extendemos TrackAmazonas con un proceso analítico: comportamiento de la telemetría fluvial y retrasos de llegada. Una fila de FACT_TELEMETRIA representa un evento GPS válido, identificado por event_id. La base usa Python, SQLite, DuckDB y Parquet. SQLite contiene datos sintéticos académicos; la integración de lectura con MongoDB V3 es un segundo perfil.
+Solución consolidada del 10 de noviembre de 2026. Mantiene MongoDB V3 como fuente operacional y Python + Bronze/Silver/Gold Parquet + DuckDB como arquitectura analítica. El fixture académico de rendimiento y la captura operacional real se identifican por separado.
 
-## Arquitectura
+## Inicio rápido en Windows / PowerShell
 
-![Arquitectura](docs/arquitectura.png)
-![Modelo estrella](docs/modelo_dimensional.png)
+Desde esta carpeta Proyecto:
 
-Bronze conserva un snapshot raw inmutable. Silver tipa, valida y deduplica, con auditoría de cada descarte. Gold contiene DIM_TIEMPO, DIM_EMBARCACION SCD2, DIM_RIO y DIM_RUTA. DuckDB consulta directamente Gold. AGG_RIO_MES y AGG_EMBARCACION_HORA tienen otros granos y se guardan separados.
+```powershell
+py -3 -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+./.venv/Scripts/python.exe demo_consolidado.py
+```
 
-Este es el mini-lakehouse pedagógico de la guía. Parquet simple no aporta un log transaccional, ACID entre tablas ni time travel de Delta/Iceberg. Los manifiestos y un solo escritor publican snapshots locales completos.
+Requiere Python 3.12 o posterior compatible con las versiones fijadas. Validado en 3.12.14. Alternativa: abra `Preparar_Entorno.cmd`, luego `Iniciar_Demo.cmd`. `Ver_Evidencia.cmd` abre el reporte HTML de la última corrida completa. La instalación requiere conexión. No se distribuye un entorno virtual.
 
-## Requisitos
+## Demo y comprobaciones
 
-- Python 3.11 o 3.12 de 64 bits; probado con 3.12.14 en Windows 11.
-- Espacio libre recomendado: 1 GB para 500.000 muestras.
-- Internet para instalar paquetes una vez; después, el perfil académico es local.
-- No se requiere Docker para la base.
-- Para V3: Docker activo y corrida guiada cerrada y validada.
+```powershell
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E1
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E3
+./.venv/Scripts/python.exe demo_consolidado.py --experimento E5 --plan
+./.venv/Scripts/python.exe -m consolidado.selftest
+```
 
-## Ejecutar desde cero en Windows PowerShell
+La consola vuelve a consultar los Parquet, muestra el SQL, compara respuestas y opcionalmente perfila. El HTML muestra evidencia histórica y no se refresca automáticamente. Las pruebas del código entregado: **22 aprobadas y 1 Delta opcional omitida**, de 23 descubiertas. El PASS no exige acelerar cada caso.
 
-Extraer en una carpeta propia, por ejemplo D:\ITM\20262\TAeBD\Taller 3\TrackAmazonas_Lakehouse. Abrir PowerShell allí y ejecutar:
+## Reproducir el experimento
 
-    python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe main.py
+```powershell
+./.venv/Scripts/python.exe main_consolidado.py
+./.venv/Scripts/python.exe main_consolidado.py --experimento E5
+```
 
-Usar el ejecutable de .venv evita cambiar la política de ejecución de PowerShell. Con el entorno activado basta con python main.py, como pide la guía.
+El comando completo crea una nueva carpeta con 12 casos, 25 parejas AB/BA y 3 calentamientos por variante. Puede tardar varios minutos. No lo lance durante otras tareas intensivas. El mínimo de ensayo es `--repeats 5 --warmups 2`; ese ensayo breve no sustituye una evidencia más estable. `latest_full.json` cambia solo si la ejecución completa termina PASS; `latest.json` también puede apuntar a una ejecución parcial.
 
-En Linux/macOS:
+## Resultado y decisión
 
-    python3 -m venv .venv
-    .venv/bin/python -m pip install -r requirements.txt
-    .venv/bin/python main.py
+- E1 / Q1: 121,636 a 76,522 ms; 1,59x. Agregación antes de JOIN.
+- E3 / Q5: 77,218 a 46,473 ms; 1,66x. Orden por barco, grupos objetivo constantes.
+- E5 / Q8: 364,467 a 325,667 ms; 1,12x. Una lista de cuantiles exactos.
+- C0 / Q5: 68,942 a 69,904 ms; 0,99x. Sin diferencia concluyente por ANALYZE.
+- C2 / Q8: 242,017 a 275,889 ms; 0,88x. Regresión al usar S16 para la consulta global original.
 
-La base crea 50.000 muestras originales y defectos controlados, ejecuta las tres zonas, ocho consultas, comprobaciones de igualdad y benchmarks. Outputs: lakehouse/ y evidence/. Un segundo main.py reutiliza Bronze y Gold sin duplicar hechos. Las muestras forman cinco ventanas de ráfagas GPS cada 30 segundos; no acreditan captura continua del trimestre.
+Se conserva Gold general. Se recomienda E1 para Q1 y E5 para Q8 sobre ese Gold. S16 se entrega como variante selectiva experimental; sustituir globalmente Gold con ella perjudicó Q8. E7 aprovecha un mart M3 ya preparado y excluye su costo histórico de construcción. A1/A2 acumulan cambios; no se atribuyen a uno solo. La carga productiva y su mantenimiento decidirán qué variante conservar.
 
-## Ensayo de volumen y comparación
+Corrida de referencia `20261110T180854_e05e4e`, batch `94be1ccb39cef7900103`, **496.989 hechos**. Planes, muestras y resultados: `evidencia_consolidada/20261110T180854_e05e4e`. El informe y las diapositivas usan exclusivamente esta corrida completa. El ensayo corto de E5 se conserva como antecedente y no se usa para seleccionar números más favorables.
 
-    .\.venv\Scripts\python.exe main.py --rows 500000 --repeats 9
+## Evidencia entregada
 
-Medido durante la consolidación del 18 de octubre de 2026, ejecución 29b53ff4affb, semilla 42. Las cifras cambian con hardware, caché y carga. El muestreo temporal V2 difiere del perfil V1; no comparar sus tiempos como si solo cambiara una optimización.
+Cada caso contiene before/after.sql, EXPLAIN estimado, EXPLAIN ANALYZE, perfil JSON completo, explicación, muestras CSV y resultado esperado. run.json conserva ambiente, hashes, precondiciones, preparación e intervalos. El reporte HTML enlaza estos archivos. La copia de layouts está junto a esa corrida, y la demo verifica sus hashes antes de consultar.
 
-| Comparación | Izquierda ms mediana | Derecha ms mediana | Izquierda / derecha |
-|---|---:|---:|---:|
-| SQLite fuente vs DuckDB Gold | 3525.896 | 122.478 | 28.79 |
-| Parquet monolítico vs particionado | 10.806 | 15.158 | 0.71 |
-| Detalle estrella vs agregado mensual | 89.393 | 11.238 | 7.95 |
+Los metadatos min/max expresan candidatos, **no** un contador de row groups físicamente leídos. Los bytes físicos de archivo se separan de los chunks comprimidos. Los tiempos del perfil son ejecuciones instrumentadas diferentes del benchmark. Los baselines variaron entre casos; solo se comparan las dos variantes de cada caso. Los intervalos por bloques son exploratorios, sin garantía causal ni SLA.
 
-Nueve repeticiones, caché caliente, orden alternado, un hilo DuckDB y fetchall incluido. Todas comprueban igualdad antes de medir. Se excluye ETL. SQLite convierte tipos y calcula la regla; Gold tiene métricas preparadas: el ratio no aísla exclusivamente el almacenamiento columnar. SQLite filtra los mismos record_id válidos mediante una tabla TEMP poblada fuera del cronómetro.
+## Continuidad de la V3 y del M3
 
-La partición escanea 1 de 3 archivos, pero sus archivos pequeños cuestan más que el monolítico ordenado que ya permite saltar grupos. El agregado reduce 496.989 hechos a nueve filas; su ganancia requiere mantener esa preparación. Ninguna cifra anterior corresponde a MongoDB.
+`docs/continuidad_v3_validada.json` y `continuidad_v3/` conservan una captura MongoDB 8.0.32 real del **27 de octubre de 2026**: 2.440 documentos, 2.440 hechos y contenido/identidad reconciliados. Se preservan la validación inicial y la corrección de fechas BSON UTC. No se volvió a consultar Docker en noviembre. El operador histórico no documentado en V3 se representa como NO_DOCUMENTADO. Las 880 versiones SCD2 del fixture no se atribuyen a esa captura.
 
-## Calidad de referencia
+`lakehouse/current.json` referencia Silver/Gold del fixture del M3 y sus 16 hashes. La fuente SQLite grande y el Bronze completo no son necesarios para medir Gold. Para regenerar el M3 sin tocar este snapshot:
 
-- Bronze: 505.500 filas: 500.000 originales, 5.000 reintentos y 500 payloads conflictivos añadidos.
-- Silver y FACT_TELEMETRIA: 496.989 únicos.
-- Descartes auditados: 8.511; Bronze = Silver + descartes.
-- INVALID_TIME 847; INVALID_COORDINATES 848; MISSING_ID 845.
-- IDENTITY_CONFLICT 996; DUPLICATE_RETRY 4.975.
-- Velocidad ausente conservada NULL: 1.493.
-- DIM_EMBARCACION: 880 versiones, 800 barcos; 80 cambian el 15 de febrero.
-- TA-001: 373 muestras con Operador A, 248 con Operador B.
-- Mart horario: 8.000 filas, con suma de 496.989 eventos y medias ponderadas reconciliadas.
-- Muestras por ráfagas en cinco fechas de enero a marzo; no representan captura continua.
+```powershell
+./.venv/Scripts/python.exe main.py --root ensayo_m3 --rows 500000 --seed 42 --repeats 7
+```
 
-Las categorías son excluyentes. Un reintento defectuoso se cuenta por su defecto, no como duplicado válido.
+Para importar otra captura exportada de V3, use `main.py --root ensayo_v3 --input-v3 ruta/events.jsonl`. Este comando no conecta directamente con MongoDB. Las instrucciones de extracción real dependen del entorno V3. Un nuevo perfil tiene otra identidad; no cambie current.json para hacer pasar como idéntica una captura diferente. Los planes guardados pueden contener las rutas absolutas del momento de medición; la demo resuelve rutas relativas para funcionar al trasladar el proyecto.
 
-## Visualizar ejecución y reporte local
+## Mapa de archivos
 
-    .\.venv\Scripts\python.exe -m scripts.analyze --query 2
-    .\.venv\Scripts\python.exe -m scripts.analyze --query 5
-    Get-Content lakehouse\current.json
-    Get-Content evidence\latest.json
-    Get-ChildItem lakehouse -Recurse -Filter *.parquet
-
-current.json indica el snapshot y la carpeta exacta Gold. latest.json contiene resultado, conteos, entorno y benchmark. La carpeta de ejecución tiene CSV de consultas y planes EXPLAIN ANALYZE. El reporte Silver está en la ruta silver.
-
-Para abrir el reporte navegable local con cinco pestañas y filtro, sin servidor ni refresco automático:
-
-    $estadoLake = Get-Content lakehouse\current.json -Raw | ConvertFrom-Json
-    $reporteLake = Join-Path (Get-Location) (Join-Path $estadoLake.evidence 'reporte.html')
-    Start-Process $reporteLake
-
-Se verificaron estructura HTML, enlaces CSV, ausencia de recursos externos y sintaxis JavaScript. La prueba automatizada de interacción en navegador no pudo iniciarse en esta sesión; ensayar pestañas y filtro en el navegador del equipo antes de la exposición. Ver evidence_validacion/html_static.json.
-
-Q7 consulta el resumen horario, con media ponderada y horas-embarcación distintas. Q8 compara retrasos por ruta. Se ejecutan con --query 7 y --query 8.
-
-No unir mediante un glob todos los snapshots Bronze o Gold: contaría repetidamente eventos.
-
-## Cinco decisiones de diseño
-
-1. Proceso: telemetría y retrasos, para priorizar revisión y capacidad.
-2. Granularidad: un event_id válido por fila de hechos.
-3. Dimensiones: tiempo, embarcación, río, ruta. event_id es dimensión degenerada.
-4. Conteos y flags aditivos; velocidad, demora, percentiles y tasas no aditivos. No sumar coordenadas ni percentiles. Los agregados guardan numeradores y denominadores.
-5. SCD2 de operador y categoría: el hecho usa la versión según event_time en [valid_from, valid_to). Fin NULL significa versión actual.
-
-## Archivos y utilidad
-
-| Archivo | Función |
+| Elemento | Responsabilidad |
 |---|---|
-| main.py | Coordina, detiene ante error y publica current solo al concluir |
-| scripts/source.py | Fuente SQLite o importación V3 a espejo SQLite |
-| scripts/extract.py | Snapshot transaccional a Bronze inmutable |
-| scripts/transform_silver.py | Tipos, calidad, conflictos, deduplicación, cuarentena |
-| scripts/transform_gold.py | Dimensiones, lookup SCD2, hechos, agregado |
-| scripts/analyze.py | Ocho consultas, CSV y planes |
-| scripts/dashboard.py | Reporte HTML local de la corrida validada |
-| scripts/delta_demo.py | Profundización aislada, pendiente de validación Windows |
-| scripts/benchmark.py | Tres comparaciones, igualdad y planes |
-| scripts/common.py | Rutas, hashes, claves y vistas |
-| scripts/export_v3.py | Lectura snapshot de V3 a través de Docker |
-| scripts/benchmark_mongo_v3.py | Medición opcional del Mongo real |
-| queries/ | Ocho SQL comentados |
-| tests/ | Pruebas de SCD, idempotencia, errores, lock y V3 |
-| docs/ | Informe, guía, diagramas, diccionario, trazabilidad |
-| evidence_referencia/ | Medición de 500.000 muestras conservada |
-| lakehouse/ | Snapshots regenerables |
-| source/ | Fuentes regenerables/exportadas |
-| requirements.txt | Versiones exactas usadas |
+| main_consolidado.py | Entrada de esta entrega M4 |
+| consolidado/runner.py | Experimentos, planes, validación, preparación y medición |
+| consolidado/queries.py y sql/ | Catálogo de casos y variantes SQL |
+| consolidado/stats.py | Mediana, dispersión e intervalo por bloques de parejas |
+| consolidado/reporting.py | CSV/MD/HTML sin refresco |
+| consolidado/selftest.py, tests/ | Pruebas M3, M4 inicial y consolidado |
+| demo_consolidado.py | Menú de consultas reales |
+| scripts/ | Pipeline M3, acceso DuckDB y utilidades reutilizadas |
+| queries/ | Ocho SQL canónicos M3 |
+| main.py | Pipeline M3, usar otra raíz para nuevos perfiles |
+| main_taller4.py y taller4/ | Solución inicial y funciones reutilizadas |
+| lakehouse/ | Snapshot de referencia incluido |
+| evidencia_consolidada/ | Corridas, punteros, planes y layouts |
+| docs/ | Fuentes, matriz de rúbrica, pruebas e informe editable en Markdown |
+| continuidad_v3/ | Captura histórica real y revisión de fidelidad |
 
-## Integración con V3 (Realizamos con Docker para el Taller 2)
+## Revisión de los aportes
 
-Exportar una corrida real cerrada y PASS:
+Ver `docs/ANALISIS_APORTES.md` y `docs/procedencia_aportes.json`. Se aceptaron hipótesis y se midieron de nuevo. No se ejecutaron los ZIP externos sin revisión, no se copió su .venv y no se adoptó la migración incompleta de claves. Se mantiene la numeración Q1/Q5/Q8 original. Los antecedentes y la Q8 inicial de 0,986x permanecen disponibles.
 
-    .\.venv\Scripts\python.exe -m scripts.export_v3 --compose-dir "D:\ITM\20262\TAeBD\Taller 2\TrackAmazonas_Demo_V3" --run-id 0f33dcf80937 --output source\v3_exports\run_0f33dcf80937.jsonl
+## Rúbrica y límites
 
-El ID es un ejemplo de una corrida compartida; reemplazar si usan otra. Se lee position_events dentro de Docker y se conserva BSON Extended JSON. No publica puertos ni modifica colecciones. Si el archivo existe, elegir otro nombre.
+La guía exige diagnóstico, intervenciones justificadas y reflexión, con pesos 7+8+5. `docs/MATRIZ_RUBRICA.md` enlaza cada evidencia. El informe institucional tiene 10 páginas. El pitch está preparado para cinco integrantes y hasta 10 minutos; la guía incluye una demo de 5 minutos y preguntas de defensa.
 
-    .\.venv\Scripts\python.exe main.py --input-v3 source\v3_exports\run_0f33dcf80937.jsonl
+Este proyecto local no acredita concurrencia productiva, lecturas en frío o transacciones de formato lakehouse. No prueba la extensión opcional Delta. Los datos del benchmark son sintéticos. Antes de producción se deben repetir sesiones independientes y evaluar costos, memoria, almacenamiento y carga real.
 
-Conserva los documentos completos en Bronze y crea Silver/Gold. El benchmark de main sigue siendo SQLite espejo vs DuckDB. La V3 no tiene historial de operador; se marca NO_DOCUMENTADO y no se inventan cambios. El perfil académico demuestra SCD2. Un catálogo histórico real será necesario en producción.
+## Tabla completa de mediciones
 
-Medición REAL de Mongo, después de publicar ese snapshot:
+# Tabla consolidada de benchmarks
 
-    .\.venv\Scripts\python.exe -m scripts.benchmark_mongo_v3 --compose-dir "D:\ITM\20262\TAeBD\Taller 2\TrackAmazonas_Demo_V3" --run-id 0f33dcf80937
+Corrida `20261110T180854_e05e4e`, batch `94be1ccb39cef7900103`. 496989 hechos. DuckDB 1.5.6.
 
-Comprueba todas las identidades y el agregado. Guarda benchmark_mongo_real.json. Mongo incluye cliente-servidor en Docker, DuckDB es embebido. Este adaptador está pendiente de prueba con la V3 activa; Docker no estaba iniciado durante la validación local.
+| Caso | SQL M3 | Tipo | Antes ms | Después ms | Factor | IC95 exploratorio | Lectura |
+|---|---|---|---|---|---|---|---|
+| C0 | Q5 | control | 68.942 | 69.904 | 0.986 | [0.864, 1.117] | sin diferencia concluyente |
+| E1 | Q1 | aislado | 121.636 | 76.522 | 1.590 | [1.239, 1.727] | mejora observada |
+| E2 | Q1 | aislado | 108.658 | 88.055 | 1.234 | [1.074, 1.432] | mejora observada |
+| E3 | Q5 | aislado | 77.218 | 46.473 | 1.662 | [1.539, 1.858] | mejora observada |
+| E4 | Q5 | aislado escalonado | 54.149 | 39.988 | 1.354 | [1.276, 1.564] | mejora observada |
+| E5 | Q8 | aislado | 364.467 | 325.667 | 1.119 | [1.030, 1.368] | mejora observada |
+| E6 | Q8 | aislado | 493.010 | 320.010 | 1.541 | [1.406, 1.836] | mejora observada |
+| E7 | Q1 | serving preparado | 377.983 | 29.641 | 12.752 | [10.788, 14.354] | mejora observada |
+| A1 | Q5 | acumulado | 157.675 | 54.121 | 2.913 | [2.384, 3.079] | mejora observada |
+| A2 | Q8 | acumulado | 184.777 | 108.082 | 1.710 | [1.610, 1.792] | mejora observada |
+| C1 | Q1 | control colateral | 101.171 | 109.276 | 0.926 | [0.787, 1.021] | sin diferencia concluyente |
+| C2 | Q8 | control colateral | 242.017 | 275.889 | 0.877 | [0.678, 0.922] | regresión observada |
 
-## Pruebas y recuperación
+Conexiones abiertas, caché caliente, AB/BA alternado, perf_counter y fetchall. Sin EXPLAIN ni validación en el tiempo. Igualdad en cada muestra. Sin descartar valores extremos.
 
-    .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-
-Siete pruebas base locales aprobadas; una prueba Delta opcional queda omitida en la suite normal. El fixture V3 prueba mapeo y preservación, sin acreditar el adaptador Docker ni el benchmark Mongo. evidence_validacion conserva el resumen y los logs.
-
-Un fallo deja failure.json sin sustituir current. Un proceso simultáneo se rechaza con .pipeline.lock. Si una interrupción abrupta deja el lock, comprobar que no haya pipeline activo antes de retirarlo. Un --root nuevo permite aislar otro ensayo. No borrar datos V3.
-
-
-### Delta opcional no acreditado en esta validación
-
-El script delta_demo.py prepara una tabla aislada con versiones 0 y 1 y un evento sintético tardío. No modifica el Gold publicado ni demuestra commits entre varias tablas. La biblioteca deltalake 1.6.6 se instaló, pero su escritura falló localmente con Unable to rename file / Acceso denegado (os error 5). No se declara PASS de Delta ni se exige para main.py.
-
-Para ensayarlo en el entorno del equipo, conservando la evidencia de cualquier error:
-
-    .\.venv\Scripts\python.exe -m pip install -r requirements-delta.txt
-    .\.venv\Scripts\python.exe -m scripts.delta_demo --sample-size 1000
-
-Para activar su prueba opcional:
-
-    $env:RUN_DELTA='1'
-    .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_delta_optional.py -v
-    Remove-Item Env:RUN_DELTA
-
-Solo si produce evidence_delta.json con PASS puede mostrarse como profundización validada. No modificar permisos globales ni desactivar las garantías de commit para forzar la prueba.
-
-La guía indica 20 minutos; el módulo 15. La guía de laboratorio propone ambas distribuciones. La rúbrica DOCX muestra Peso 20% en cada criterio, pero sus encabezados y la guía usan 25/20/20/10/25. Se cubren todos sin calcular una nota.
-
-Producción: carga incremental por ingestion_time con desempate, catálogo histórico real, particiones afectadas por tardíos, object storage, Iceberg/Delta, publicación transaccional, compactación, monitoreo y acceso restringido. El corredor V3 es una simplificación espacial. Anomalías se cuentan como muestras, no delitos ni accidentes.
-
-## Integrantes
-
-Cristian Valdes Díaz; Miguel Rendón Barrios; Johan Galeano Pulgarín; Fabian Diaz Hurtado; Juan Rodríguez Leguizamón.
-
-ITM. Tópicos Avanzados en Bases de Datos, 2026-2S.
-
-## Fuentes
-
-Guía, rúbrica y presentación del Módulo 3.
-
-[DuckDB Parquet](https://duckdb.org/docs/current/data/parquet/overview),
-[particiones](https://duckdb.org/docs/current/data/partitioning/hive_partitioning),
-[EXPLAIN ANALYZE](https://duckdb.org/docs/current/guides/meta/explain_analyze),
-[Kimball SCD2](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/type-2/),
-[Mongo snapshot](https://www.mongodb.com/docs/manual/reference/read-concern-snapshot/),
-[Delta Lake](https://delta.io/).
+3 warmups por variante y 25 parejas por caso. El intervalo usa bloques circulares de parejas, no dos remuestreos independientes.
+El intervalo es exploratorio: no certifica una mejora causal o un SLA. No compara tiempos absolutos de los aportes ni multiplica factores de casos diferentes.
+El PASS acredita igualdad y conservación, no que el tiempo disminuya. A1/A2 son acumulados; E4 compara dos layouts ya ordenados y cambia solamente el tamaño de grupo.
+E7 usa el agregado M3 ya preparado: su formación y mantenimiento previos quedan fuera del cronómetro y no se presentan como costo cero.

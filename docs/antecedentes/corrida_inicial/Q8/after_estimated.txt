@@ -1,0 +1,84 @@
+┌───────────────────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│ round(((100.0 * a.late) / │
+│    a.muestras), 3) DESC   │
+│      rt.route_id ASC      │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_id         │
+│            rio            │
+│          muestras         │
+│        tardias_pct        │
+│     retraso_mediana_s     │
+│       retraso_p95_s       │
+│       retraso_p99_s       │
+│                           │
+│       ~515,963 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        ├───────────────────────────────────────────┐
+│    river_sk = river_sk    │                                           │
+│                           │                                           │
+│       ~515,963 rows       │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │        READ_PARQUET       │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │         Function:         │
+│                           │                             │        READ_PARQUET       │
+│        Conditions:        │                             │                           │
+│    route_sk = route_sk    ├──────────────┐              │        Projections:       │
+│                           │              │              │          river_sk         │
+│                           │              │              │         river_name        │
+│                           │              │              │                           │
+│       ~515,963 rows       │              │              │          ~3 rows          │
+└─────────────┬─────────────┘              │              └───────────────────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       ││        READ_PARQUET       │
+│    ────────────────────   ││    ────────────────────   │
+│          Groups:          ││         Function:         │
+│             #0            ││        READ_PARQUET       │
+│             #1            ││                           │
+│                           ││        Projections:       │
+│        Aggregates:        ││          route_sk         │
+│        count_star()       ││          route_id         │
+│          sum(#2)          ││                           │
+│     quantile_cont(#3)     ││                           │
+│     quantile_cont(#4)     ││                           │
+│     quantile_cont(#5)     ││                           │
+│                           ││                           │
+│       ~515,963 rows       ││          ~3 rows          │
+└─────────────┬─────────────┘└───────────────────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│          route_sk         │
+│          river_sk         │
+│        late_sample        │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│     ingestion_delay_s     │
+│                           │
+│       ~515,964 rows       │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│        READ_PARQUET       │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│          river_sk         │
+│          route_sk         │
+│     ingestion_delay_s     │
+│        late_sample        │
+│                           │
+│       ~515,964 rows       │
+└───────────────────────────┘
